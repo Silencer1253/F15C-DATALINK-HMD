@@ -1,8 +1,8 @@
 # F-15C DL
 
-DCS World 中 Flaming Cliffs F-15C 的插件：把仿 F-15E 的 SIT（态势）数据链页画在左下 PACS 屏上，并增加一个头盔显示器（HMD）。只用 Lua 和 DCS 标准导出接口，不改游戏文件，不需要 unsafe API，多人服务器不会因此出现红盾。
+**中文** | [English](README.en.md)
 
-*English: a mod for the Flaming Cliffs F-15C in DCS World. It draws an F-15E-style SIT (situation) page with radar and datalink contacts over the PACS display, and adds a helmet display with target symbols, a TD box, a locator arrow and a missile range bar. Lua only and the standard Export API: no game files changed, no unsafe API, so no red shield in multiplayer. The datalink picture follows the server's export permissions. Player documentation is in Chinese (`pkg/安装使用说明.md`); release notes in English are in `CHANGELOG.md`.*
+DCS World 中 Flaming Cliffs F-15C 的插件：把仿 F-15E 的 SIT（态势）数据链页画在左下 PACS 屏上，并增加一个仿 Modern F-15E 的头盔显示器（HMD）。只用 Lua 和 DCS 标准导出接口，不改游戏文件，不需要 unsafe API，多人服务器不会因此出现红盾。
 
 ![SIT 页](docs/sit_page.png)
 
@@ -28,7 +28,9 @@ DCS World 中 Flaming Cliffs F-15C 的插件：把仿 F-15E 的 SIT（态势）�
 
 ## 下载与安装
 
-在本仓库的 **Releases** 页下载 `F15C_DL_v<版本>_Release.zip`，解压后运行 `Install.cmd`。安装、键位、对准和排错见 [安装使用说明](pkg/安装使用说明.md)（发布包里另有 HTML 和 TXT 版）。
+在 [Releases](https://github.com/Silencer1253/F15C-DATALINK-HMD/releases) 页下载 `F15C_DL_v1.0.0_Release.zip`，全部解压后运行 `Install.cmd`。从 0.9.x 升级时，先运行新包里的 `Uninstall.cmd`，再运行 `Install.cmd`。
+
+安装、键位、对准、页面说明和排错见 [安装使用说明](pkg/安装使用说明.md)（发布包里另有 HTML 和 TXT 版）。英文版说明：[User Guide](pkg/User_Guide.md)。历次改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 数据来源与限制
 
@@ -54,7 +56,7 @@ python3 build.py
 | `src/SavedGames/Mods/tech/F15C_DL/` | 插件本体：导出脚本（`export/`）、座舱设备和显示页（`Cockpit/Scripts/`） |
 | `src/SavedGames/Scripts/Hooks/` | Saved Games 钩子：任务靶眼坐标、单机/多人状态 |
 | `src/SavedGames/InputCommands/` | 键位表（SIT 15 条，HMD 4 条） |
-| `pkg/` | 安装和卸载脚本、使用说明、版本说明、检查记录 |
+| `pkg/` | 安装和卸载脚本、使用说明（中文、英文）、版本说明、检查记录 |
 | `third_party/quaggles/` | Quaggles Input Command Injector（MIT） |
 | `tests/` | 在 DCS 之外运行插件的模拟和检查 |
 | `docs/` | 说明用图片 |

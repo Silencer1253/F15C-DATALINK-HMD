@@ -96,5 +96,5 @@ Write-Host ('Installed F-15C DL ' + $package.version)
 Write-Host ('Profile: ' + $dcsProfile)
 Write-Host ('Backups: ' + $backup)
 Write-Host 'Start DCS, choose the F-15C, and bind the "F-15C DL MPCD SIT" and "F-15C DL HMD" commands.'
-Write-Host 'First flight: enter CAL align mode and line the frame up with the MPCD glass (see the guide).'
+Write-Host 'First flight: check that the SIT page covers the PACS glass; alignment is rarely needed (see the guide, section 4).'
 Write-Host 'Existing Quaggles versions are preserved. No autoexec.cfg or extra API permissions are installed.'

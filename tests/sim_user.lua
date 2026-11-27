@@ -40,7 +40,7 @@ local s,log=fly(nil)
 check('default: L16 tracks (source 1)',s.T and s.T:find('^F15TRK2 [%d%.]+ 1 ')~=nil)
 check('default: threat rows',s.H and not s.H:find('^F15THR1 [%d%.]+ 0\n'))
 check('default: world scanned 20-31 times in 30 s ('..calls.world..')',calls.world>=20 and calls.world<=31)
-check('default: plain install line',log:find('F-15C DL export hook installed v0.9.12\n',1,true)~=nil or log:find('F%-15C DL export hook installed v0%.9%.12$')~=nil)
+check('default: plain install line',log:find('F-15C DL export hook installed v1.0.0\n',1,true)~=nil or log:find('F%-15C DL export hook installed v1%.0%.0$')~=nil)
 -- 2. world=false: no world API calls at all, radar-only picture, no rings
 s,log=fly('return {world=false}\n')
 check('world=false: LoGetWorldObjects never called',calls.world==0)

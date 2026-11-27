@@ -1,6 +1,10 @@
 # Changelog
 
-Newest first. The same notes ship in every release as `VERSION.txt`; the Chinese guide (`pkg/安装使用说明.md`) explains each change for players.
+Newest first. This file is the full history; the player guides in the release (`pkg/安装使用说明.md`, `pkg/User_Guide.md`) describe the current version only.
+
+## 1.0.0 (2026-11-27)
+
+First stable release, functionally the same as 0.9.12. Version number 1.0.0 in the plugin declaration, the cockpit and export log lines, the DIAG titles and the package name; developer name in the DCS plugin list; the installer's closing hint now says alignment is rarely needed (the screen pose has come from the cockpit model since 0.9.3). Documentation: the Chinese guide rewritten for the current version (version history moved here, upgrade notes condensed), an English guide added (`pkg/User_Guide.md`, shipped as .md/.html/.txt), an English README (`README.en.md`), README_FIRST.txt in Chinese and English, VERSION.txt shortened to the current release. README images re-rendered without a version in their captions. Upgrading from 0.9.x: run the new package's Uninstall.cmd, then Install.cmd (bindings, alignment file and *_user.lua files are kept)
 
 ## 0.9.12
 

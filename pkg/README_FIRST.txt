@@ -1,24 +1,20 @@
-F-15C DL 0.9.12 / installer revision 1
+F-15C DL 1.0.0 / installer revision 1
+https://github.com/Silencer1253/F15C-DATALINK-HMD
 
-复刻 MiG-29S SA 0.9.4：数据链态势(SIT)页画在 F-15C 左下方 MPCD(PACS) 屏上，外观仿 F-15E SIT 页，带防空威胁圈。
-0.9.12：HMD 改为 Modern F-15E 的 A/A 版面（框住的空速/高度/航向，左下武器/马赫/G，右下距离/时间/靶眼，射程刻度旁标接近率，AIM-120 的 ASE 圈）；TWS 多目标连射时射程条和 TD 框跟着 HUD 换目标；新增导弹时间（估算）：发射前右下是预计飞行时间，发射后每个被攻击目标下方是预计命中秒数（A=AIM-120 已主动）。说明第八节。从0.9.7—0.9.11升级：先运行本包 Uninstall.cmd，再运行 Install.cmd。
-0.9.11：修正射程条有时不显示——TWS 下指定两个以上目标时，射程条、TD 框和 SIT 主目标信息块会一起消失；现在取第一个指定的目标为主目标。射程条改为 FC3 给出发射区就显示（与 HUD 射程刻度相同），dcs.log 记录每次隐藏的原因。从0.9.7—0.9.10升级：先运行本包 Uninstall.cmd，再运行 Install.cmd。
-0.9.10：HMD 增加导弹射程条——锁定目标并选中导弹时，右侧竖条显示最大射程、可能命中射程、不可逃逸区、最小射程和目标距离，数值取自 FC3 自己的发射区（与 HUD 同源），可发射时显示 SHOOT（说明第八节）。从0.9.7—0.9.9升级：先运行本包 Uninstall.cmd，再运行 Install.cmd。
-0.9.9：SIT 画面改为盖满整块 PACS 玻璃（之前左右各露出一条玻璃），内容放大约7%，黑底延伸到屏框后面。从0.9.7/0.9.8升级：先运行本包 Uninstall.cmd，再运行 Install.cmd。
-0.9.8：修正 SIT 页和 HMD 上文字被横向拉宽约一倍的问题（DCS 对这款字体的宽度换算与预想不同），SIT 左下角 C/F、A/M/S 数字互相压住的问题随之消失；其余与 0.9.7 相同。从0.9.7升级：先运行本包 Uninstall.cmd，再运行 Install.cmd，键位和对准都保留。
-0.9.7：SIT 页与雷达光标联动——RWS/TWS 时雷达显示器上的光标(TDC)同步画在 SIT 上，旁边是光标处的高度覆盖范围，离光标最近的目标加圈，没有锁定时右下信息块显示它(标 CRSR)，方便在雷达上找到数据链目标（说明第六节）。HMD 头部姿态改为常开文件连续写入/跟读，文件打开次数降到约二十分之一。删除实验性 AIM-9 头瞄引导（FC3 F-15C 不读通用导引头参数，任何模式都无效），HMD 键位剩4条。从0.9.5/0.9.6升级：先运行本包 Uninstall.cmd，再运行 Install.cmd，键位保留。
-0.9.6：修正 0.9.5 的 HMD 只有十字和数据块、没有目标符号/TD框/箭头：导出端的头部姿态文件在 DCS 里一直是空的（常开文件句柄写入失败且没记日志）。现在写不进去就改为每帧重新打开文件写入，原因写进 dcs.log。
-0.9.5：新增头盔显示器(HMD)，参照 Modern F-15E 的 HMD：雷达/数据链目标、锁定目标 TD 框和指向箭头、飞行数据画在头盔上，转头即见（分类 F-15C DL HMD）。
-0.9.4：修正内容多的多人服务器上的卡顿和掉线。全图单位列表不再每0.1秒读取，改为按任务规模每1—20秒一次，其间只刷新本机附近的目标；四个数据文件合并为一个；座舱侧参数写入和绘制数量大幅减少。功能、键位、画面与0.9.3相同。
-0.9.3：画面位置、倾角、大小取自 F-15C 座舱模型的 PACS 屏挂点，贴在玻璃平面上，头瞄移动不错位；对准键改为单击一步、按住连续、松开即停。
+[中文]
+Flaming Cliffs F-15C 的插件：左下方 PACS 屏上的仿 F-15E SIT 数据链页（含防空威胁圈、航路、靶眼和雷达光标），以及仿 Modern F-15E 的头盔显示器（HMD，含目标符号、TD 框、导弹射程条和导弹时间）。
 
-安装：先把整个ZIP全部解压，再双击 Install.cmd；不能在压缩软件内直接双击CMD。
-所有PS1、SavedGames及DCSWorld目录必须保持在同一层。安装器会自动列出检测到的DCS目录，回车即选第一项。
-从0.9.3/0.9.4升级：先运行本包的 Uninstall.cmd 卸载旧版，再运行 Install.cmd；对准文件和原有键位绑定保留，只需给4个 HMD 键绑键。
-从0.9.0—0.9.2升级：同样先卸载再安装；之后重新绑定 CAL 左/右/上/下 四个键。
+安装：先把整个 ZIP 全部解压，再双击 Install.cmd；不要在压缩软件里直接运行。Install.cmd、所有 PS1、SavedGames 和 DCSWorld 必须在同一层。安装器会列出检测到的 DCS 目录，回车即选第一项。
+从 0.9.x 升级：先运行本包的 Uninstall.cmd 卸载旧版，再运行 Install.cmd；键位绑定、对准文件和 *_user.lua 都会保留。
+装好后：在 设置 → 控制 → F-15C 里搜索 “F-15C DL” 绑键；首次进座舱看一眼画面是否贴合 PACS 屏，一般不需要对准。
+只支持 FC3 F-15C。不修改 autoexec.cfg、MissionScripting.lua，不需要 unsafe API；保留其他 Export 内容和个人硬件绑定；可与 MiG-29S SA 插件同时安装。
+完整说明：安装使用说明.html（另有 .md 和 .txt 版）。
 
-首次进座舱看一眼画面是否贴合PACS屏，一般不需要对准；需要时见“安装使用说明”第五节。
-多人服务器上的性能记录（dcs.log 里的 perf 行）和可选设置 export_user.lua 见第十节。
+[English]
+A mod for the Flaming Cliffs F-15C: an F-15E-style SIT datalink page on the lower-left PACS display (with SAM threat rings, route, bullseye and radar cursor), and a helmet display (HMD) modelled on the Modern F-15E (contact symbols, TD box, missile range scale and missile times).
 
-仅支持FC3 F-15C。不修改autoexec.cfg、MissionScripting.lua，不需要unsafe API；保留其他Export内容和个人硬件绑定。
-可与 MiG-29S SA 同时安装。完整说明见“安装使用说明.html”。
+Install: extract the WHOLE zip first, then double-click Install.cmd; do not run it from inside an archive program. Install.cmd, the PS1 files, SavedGames and DCSWorld must stay in the same folder. The installer lists the DCS folders it finds; press Enter for the first one.
+Upgrading from 0.9.x: run this package's Uninstall.cmd first, then Install.cmd; key bindings, the alignment file and *_user.lua files are kept.
+After installing: bind keys under Options > Controls > F-15C (search for "F-15C DL"); on the first flight check that the page sits on the PACS glass - alignment is rarely needed.
+FC3 F-15C only. Does not touch autoexec.cfg or MissionScripting.lua and needs no unsafe API; other Export.lua content and your hardware bindings are kept; can be installed together with the MiG-29S SA mod.
+Full guide: User_Guide.html (also as .md and .txt).

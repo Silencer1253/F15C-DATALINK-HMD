@@ -136,5 +136,5 @@ function LuaExportStop()
     end
 end
 local scan_min=tonumber(user.scan_min) -- clamped the same way in export/world.lua
-C.log(log and log.INFO,"F-15C DL export hook installed v0.9.12"..(user.world==false and " (world scan off by export_user.lua)" or "")
+C.log(log and log.INFO,"F-15C DL export hook installed v1.0.0"..(user.world==false and " (world scan off by export_user.lua)" or "")
     ..(scan_min and string.format(" (world scan at least every %g s)",math.max(1,math.min(60,scan_min))) or ""))

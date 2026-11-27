@@ -5,7 +5,7 @@
 -- table, e.g.  return {bias_y=-3, contact_fov=12}
 -- (read as data: code in that file is not run).
 return {
-    version = "0.9.12",
+    version = "1.0.0",
     contact_fov = 15,        -- contacts and the TD box show within this angle of the LOS
     contact_slots = 32,      -- drawn at most, nearest first
     ranges = {10, 20, 40, 80}, -- HMD range, NM (flight, TWS and the locked target: any range)

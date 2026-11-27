@@ -1,0 +1,423 @@
+# F-15C DL 1.0.0 Installation and User Guide
+
+F-15C DL is a mod for the Flaming Cliffs F-15C in DCS World:
+
+- **SIT page**: an F-15E-style SIT (situation) page drawn over the lower-left PACS display (MPCD), with own radar and datalink contacts, SAM threat rings, the route and the bullseye.
+- **Helmet display (HMD)**: laid out after the Modern F-15E HMD, with contact symbols, a TD box, a locator arrow, flight data, a missile range scale and missile times.
+
+The mod uses only Lua and the standard DCS Export API: no game files are modified, no unsafe API is needed, and it does not cause a red shield in multiplayer. It only draws; the aircraft and its weapons behave exactly as before.
+
+- **Aircraft**: the Flaming Cliffs F-15C (FC3 bundle or bought on its own). Not for the F-15E, and not for other mods that reuse the F-15C cockpit.
+- **Version**: 1.0.0 (2026-11-27). The full change history is in CHANGELOG.md on the project page.
+- **Project page**: https://github.com/Silencer1253/F15C-DATALINK-HMD
+- **Test status**: this release passed the offline test suite (see PACKAGE_CHECKS.txt in the package). Confirmed in DCS 2.9.31: the SIT page and the HMD are drawn; the HMD contact symbols, TD box and locator arrow work; FC3 hands out the missile launch zone. Not yet flown in DCS: the radar cursor on the SIT, the current F-15E HMD layout, following the HUD to the next target in a TWS volley, and the missile time estimates. If something looks wrong, please report it with your dcs.log (section 9).
+
+## 1. Installation
+
+1. Right-click the ZIP and choose "Extract All", into a normal folder. Open the extracted `F15C_DL_v1.0.0_Release` folder and check that Install.cmd, Install.ps1, PackageTools.ps1, SavedGames and DCSWorld are side by side. Do not run the CMD from inside an archive program.
+2. Close DCS and double-click `Install.cmd`.
+3. The installer lists the "DCS user folder" (Saved Games) and "game installation folder" candidates it finds (from the Saved Games location, the DCS registry keys and your Steam libraries). Press Enter for the first entry, type a number for another one, or paste a full path. Section 2 explains the difference between the two folders.
+4. The installer checks the hash of every file in the package, backs up every file it will replace, and only appends the mod's loader to the end of Export.lua. SRS, Tacview and other Export.lua content stays as it is.
+5. If the game folder does not have the Quaggles Input Command Injector yet (the script that adds the key commands), the installer copies the bundled one into the game's Scripts/Hooks. An existing copy is always kept, never updated.
+6. When you see `Installed F-15C DL 1.0.0`, start DCS, bind the keys (section 3) and check the picture position (section 4).
+
+**Upgrading from 0.9.x**: close DCS, run this package's `Uninstall.cmd` to remove the old version, then run `Install.cmd`. (Installing directly stops with "Another packaged version is installed" and changes nothing.) Key bindings, the alignment file and your own *_user.lua files are kept. Also:
+
+- If you saved an alignment with 0.9.8 or earlier: the default picture size has changed since, so delete `Config/F15C_DL_calibration.lua` and have another look (section 4).
+- From 0.9.4 or earlier: bind the 4 HMD commands (section 3).
+- From 0.9.2 or earlier: the CAL left/right/up/down commands changed, so bind them again; from 0.9.0 also bind THRT and CENTERED/DECENTERED.
+
+The installer does not touch your hardware bindings, does not modify autoexec.cfg or MissionScripting.lua, and does not enable any extra API permission.
+
+**Common situations**:
+
+- PowerShell reports an execution policy restriction: use Install.cmd. It sets the policy for that one process only and does not change your system policy.
+- The game folder is write-protected by Windows: copy the Quaggles script by hand (section 2), or run Install.cmd as administrator (still choosing the DCS user folder you actually use).
+- InputCommands already holds a different default.lua (you added F-15C commands with Quaggles yourself): the installer stops before changing any file. Merge the nineteen commands by hand as in section 2, step 3. Input tables from an earlier version of this mod that you placed by hand are recognised and simply replaced.
+- Installing the same version again does not add a second Export.lua loader. The install record and the backups of the original files are in `.F15DL-Package` inside the DCS user folder; keep it.
+- This mod can be installed together with the MiG-29S SA mod: folders, parameter names, log files, Export.lua blocks and install records are all separate, and both share one Quaggles.
+
+You can also pass both folders to PowerShell directly:
+
+```powershell
+.\Install.ps1 -SavedGamesDcs "C:\Users\YourName\Saved Games\DCS" -DcsInstall "D:\SteamLibrary\steamapps\common\DCSWorld"
+```
+
+## 2. Manual installation
+
+Two different folders are involved:
+
+- **DCS user folder**: usually `%USERPROFILE%\Saved Games\DCS`; it can also be `DCS.openbeta`, `DCS.xxx` or a redirected Saved Games folder. Use the one actually in use, the one with Config and Logs in it.
+- **Game installation folder**: the DCSWorld folder with bin, Scripts, Mods and so on; for Steam usually `SteamLibrary\steamapps\common\DCSWorld`.
+
+| In the package | Goes to |
+| --- | --- |
+| SavedGames/Mods/tech/F15C_DL/ | DCS user folder/Mods/tech/ |
+| SavedGames/Scripts/Hooks/F15DL_bullseye.lua | DCS user folder/Scripts/Hooks/ (reads the mission's bullseye) |
+| SavedGames/InputCommands/F-15C/ and SavedGames/InputCommands/Flaming Cliffs/ | DCS user folder/InputCommands/ |
+| DCSWorld/Scripts/Hooks/QuagglesInputCommandInjector.lua | Game installation folder/Scripts/Hooks/ |
+| The complete block in Export-loader.txt | Appended to the end of DCS user folder/Scripts/Export.lua |
+
+Notes:
+
+- The mod folder name `F15C_DL` is a fixed path: do not rename it and do not nest it in another folder of the same name.
+- The two Hooks folders are different places: F15DL_bullseye.lua goes into the DCS user folder's Scripts/Hooks (next to the SRS and Tacview hooks); Quaggles goes into the game installation folder's Scripts/Hooks.
+- InputCommands holds two identical sets of input tables. Their paths must mirror the paths of the F-15C's own input files in the game (Quaggles matches on that):
+
+| F-15C input file in the game | Matching file in this package |
+| --- | --- |
+| Mods/aircraft/F-15C/Input/keyboard/default.lua (DCS 2.9.31 and later) | InputCommands/F-15C/Input/keyboard/default.lua |
+| Mods/aircraft/F-15C/Input/joystick/default.lua | InputCommands/F-15C/Input/joystick/default.lua |
+| Mods/aircraft/Flaming Cliffs/Input/f-15c/keyboard/default.lua (older FC3 layout) | InputCommands/Flaming Cliffs/Input/f-15c/keyboard/default.lua |
+| Mods/aircraft/Flaming Cliffs/Input/f-15c/joystick/default.lua | InputCommands/Flaming Cliffs/Input/f-15c/joystick/default.lua |
+
+Install both sets: only the one matching your game layout takes effect, and the other does no harm. If DCS moves these files again, move the tables to the matching place by the same rule.
+
+Steps:
+
+1. Close DCS. Back up your Export.lua and any input file you are going to change.
+2. Merge the contents of the package's SavedGames folder into the DCS user folder (Mods, Scripts/Hooks and InputCommands). This Mods is not the one in the game installation folder.
+3. Where a default.lua already exists, merge only the nineteen commands from this package's keyCommands table into it and keep the existing entries; do not just paste two return tables together. SIT commands are 32400-32414 (the four CAL arrows also send held events 32417-32420) on device 110; HMD commands are 32440-32443 on device 111. Do not add a command twice.
+4. If the game does not have Quaggles yet, put the script from DCSWorld/Scripts/Hooks into the game installation folder's Scripts/Hooks (not the Saved Games Scripts/Hooks).
+5. Open DCS user folder/Scripts/Export.lua (create it if it does not exist) and append the complete block from Export-loader.txt to the end. Keep other mods' content, and do not add the F15DL block a second time.
+6. Restart DCS and bind the keys.
+
+Without F15DL_bullseye.lua everything else works; only the bullseye symbol and the bullseye bearing/range readouts are missing.
+Quaggles upstream documentation: https://github.com/Quaggles/dcs-input-command-injector . The third-party author and the MIT licence are in the package's THIRD_PARTY folder.
+
+## 3. Key bindings
+
+Options > Controls > choose the F-15C, then search for `F-15C DL`, or find the categories `F-15C DL MPCD SIT` and `F-15C DL HMD`.
+
+SIT page (category `F-15C DL MPCD SIT`):
+
+| Command in the controls list | What it does |
+| --- | --- |
+| F-15C DL: Toggle SIT overlay (back to PACS) | Shows/hides the SIT overlay; hiding it shows the original PACS armament page |
+| F-15C DL: Page SIT / DIAG | Switches between the SIT page and the diagnostics page |
+| F-15C DL: Cycle range | Steps through the ranges |
+| F-15C DL: Range increase (5-320 NM) | Next larger range |
+| F-15C DL: Range decrease (5-320 NM) | Next smaller range |
+| F-15C DL: Threat rings on/off (THRT) | Shows/hides SAM threat rings |
+| F-15C DL: CENTERED / DECENTERED | Ownship in the centre / ownship low |
+| F-15C DL: CAL align mode on/off | Enters/leaves alignment mode (saves on leaving) |
+| F-15C DL: CAL next item (MOVE/SIZE/DEPTH/ROT/TILT) | Selects the item to adjust |
+| F-15C DL: CAL left / right / up / down | Alignment adjustment (four commands): a tap moves one step, holding repeats after 0.4 s and speeds up after 1.5 s, releasing stops at once |
+| F-15C DL: CAL save | Saves the alignment now |
+| F-15C DL: CAL reset offsets | Clears all offsets and restores the default size |
+
+Bind at least: the overlay toggle, range increase/decrease and THRT. Bind the five alignment commands (align mode, next item, the arrows) only if you need to align; you can unbind them afterwards.
+Ranges are 5/10/20/40/80/160/320 NM, 80 NM by default. Increase/decrease stop at the ends; Cycle range goes back to the first range after the last.
+The defaults are DECENTERED, 80 NM and threat rings on. They return every time you enter the cockpit and are not saved.
+
+HMD (category `F-15C DL HMD`):
+
+| Command in the controls list | What it does |
+| --- | --- |
+| F-15C DL HMD: On / off | Turns the helmet display on/off (on every time you enter the cockpit) |
+| F-15C DL HMD: Range cycle (10/20/40/80 NM) | Steps through the HMD contact range, 80 NM by default |
+| F-15C DL HMD: Declutter (all / no datalink-only / minimum) | Declutter: everything, then without datalink-only contacts, then no contact symbols |
+| F-15C DL HMD: DIAG page on/off | HMD diagnostics page (raw data and the nose diamond) |
+
+Bind at least the HMD on/off command; bind DIAG when you troubleshoot.
+The radar cursor on the SIT needs no new binding: it moves with the axis or keys you already use for the radar cursor (TDC).
+The package contains no personal diff.lua and no preset key combinations; pick free keys yourself.
+
+## 4. First flight: check the picture position, adjust if needed
+
+The picture's position and tilt come from the PACS display's attachment points (MFD-PLASHKA-*) in the F-15C cockpit model, and it is laid out on the whole PACS glass (130.8 mm wide, 127.9 mm high, top edge tilted back 14.07 degrees). The black background extends another 8 mm on every side, hidden behind the bezel, so no glass shows at the edges when you move your head. The overlay lies in the plane of the glass, so it does not slide against the glass when you move your head with TrackIR or in VR. Normally it fits as installed and needs no alignment.
+
+Check first: start a single-player F-15C mission, look at the lower-left PACS display, and move your head left, right, up and down. The picture should cover the whole PACS display, line up with the edges of the glass and stay put when you move your head.
+
+Adjust only if it does not fit (for example with a replacement cockpit mod, or after a DCS update changed the cockpit model):
+
+1. Press "CAL align mode". The picture turns translucent and shows a cyan frame, yellow corner marks, a cross and MPCD ALIGN; you can see the original PACS display through it.
+2. Press "CAL next item" to step through the five items; the current one is boxed in yellow. A tap of an arrow moves one step, holding repeats after 0.4 s and speeds up after 1.5 s, releasing stops at once:
+
+| Item | Arrows | Step |
+| --- | --- | --- |
+| MOVE | Move the frame left/right/up/down | 0.5 mm |
+| SIZE | Left/right = narrower/wider, up/down = taller/shorter. The yellow corner marks move to the new size at once; the picture itself takes the new size the next time you enter the cockpit (the page shows SIZE: RESTART MISSION TO APPLY; in single player, restart the mission from the Esc menu) | 0.5 mm |
+| DEPTH | Up = push in, down = pull out (along the screen normal) | 0.5 mm |
+| ROT | Rotate the frame left/right | 0.1 deg |
+| TILT | Up/down = pitch, left/right = yaw | 0.2 deg |
+
+3. Move your head to check: if the frame slides against the glass, the depth is wrong, so use DEPTH; if the size is wrong, use SIZE. (Do not use depth to fake the size: the picture would then shift whenever you move your head.)
+4. Press "CAL save", or press "CAL align mode" again to leave (which saves). SAVED on the page means the file was written.
+
+The alignment is saved in `DCS user folder/Config/F15C_DL_calibration.lua`, a small table of numbers. Delete it to return to the default position; you can also give it to friends who use the same cockpit model. "CAL reset offsets" clears all offsets and restores the default size.
+Advanced: to change the base position without editing installed files, create `DCS user folder/Mods/tech/F15C_DL/geometry_user.lua` containing, for example, `return {z=0.745}` (the fields are described in Cockpit/Scripts/Indicator/mpcd_geometry.lua). It takes effect the next time you enter the cockpit.
+
+## 5. Reading the SIT page
+
+**Compass and range**: the large green circle is the compass rose, with a tick every 30 degrees; N/E/S/W turn with magnetic heading and the nose always points up. The white cross is ownship. In DECENTERED (the default) ownship sits below the centre so you see further ahead; in CENTERED it sits in the centre. The green number at the top right is the range: in DECENTERED the distance from ownship to the top of the compass rose, in CENTERED the radius of the compass rose.
+
+**Lines**:
+
+- Two thin green lines: the left and right limits of the radar's azimuth scan, drawn from ownship out to half the range; not drawn with the radar off or in STT.
+- Cyan line: from ownship to the primary (locked) target; it stops at the page edge if the target is off the page.
+- White lines and circles: the route. The large circle is the current steerpoint, the small circles are the next five, connected in route order.
+- White circle with a centre dot: your coalition's bullseye (from the mission file).
+
+**Track symbols** (the number above a symbol is altitude in thousands of feet, e.g. 25 = 25,000 ft; the short line shows heading):
+
+| Symbol | Meaning |
+| --- | --- |
+| Green circle | Friendly aircraft |
+| Red triangle (point along the heading) | Hostile aircraft |
+| Yellow square | Unknown |
+| Larger cyan circle + number | Member of your flight; the number is the position in the flight (units of the same group sorted by unit number, ownship included; in multiplayer each player spawns separately, so the order may not match the actual numbers) |
+| Blue/red trapezoid | Friendly/hostile ship (no altitude shown) |
+
+A solid outline means your own radar also sees the contact (it is in the scan or locked); a dashed outline means only the datalink sees it. An unknown datalink contact is drawn as a flat dashed box.
+
+**Corner readouts** (all bearings magnetic, shown as "bearing-range (NM)"):
+
+- Top left (white, e.g. `034-034`): ownship to the primary target.
+- Top right: the range; below it, an amber `+N` means more contacts are on the page than can be drawn (96, nearest first).
+- Top centre: amber RDR ONLY = own radar data only; red NO DL = no data. Empty when the full world picture is available; L16 on the right is then boxed.
+- Bottom left: C = chaff, F = flares; A/M/S = AIM-120/AIM-7/AIM-9 remaining, the selected weapon boxed (the overlay covers the original PACS, so these moved here; gun rounds are not shown). The amber readout is bullseye to the primary target.
+- Bottom right: the primary target block - identity (HSTL hostile / FRND friendly / UNKN unknown, coloured like the symbols), type (up to 10 characters), altitude (thousands of feet) and ground speed (knots); the cyan readout is bullseye to ownship. With nothing locked this block shows the contact at the radar cursor, labelled CRSR in white (see "Radar cursor" below), and the top-left and bottom-left bearing/range readouts refer to that contact too.
+
+**Labels around the edge**: ARMT / THRT / DIAG on the left, DCTR (or CNTR) / L16 / M on the right, AIR | RDR at the bottom, as the F-15E button labels. THRT boxed = threat rings on; DCTR/CNTR shows the current mode; L16 boxed = full world data; RDR boxed = radar on. The F-15C's MPCD buttons cannot operate these labels - use the key bindings from section 3. ARMT, DIAG, M and AIR are for looks only.
+
+**Radar cursor**: with the radar in RWS or TWS, the cursor (TDC) from the radar display (VSD) is drawn on the SIT page too, so you can find datalink contacts on the radar display:
+
+- Two short white bars = where the cursor lies on the SIT. Move it with the axis or keys you normally use for the radar cursor; the bars follow.
+- The two numbers to the right of the bars = the altitude coverage of the radar's elevation scan at the cursor range (thousands of feet, upper limit on top, lower limit below), taken from the radar's export data. They should match the two coverage numbers on the radar display (not yet compared in DCS - please report it if they differ).
+- Dashed white circle = the contact nearest the cursor (measured by where it appears on the radar display, within about 6 % of the display; the cursor has to move a little further away before another contact is picked, so it does not flicker between two). With nothing locked, the bottom-right block shows its identity, type, altitude and ground speed, labelled CRSR; the top-left readout is ownship to that contact and the bottom-left readout bullseye to that contact. Ships are not picked.
+- How to use it: move the bars onto the datalink contact you are looking for on the SIT, until the dashed circle sits on it. Compare the contact's altitude in the block with the two numbers next to the bars, and use the antenna elevation (scan zone up/down) commands to bring the contact's altitude between the two limits. Once the contact is within radar range and the scan volume, a return shows up at the same place on the radar display, and you can lock it with the TDC.
+- Shown only in the BVR main mode (key 2) in RWS/TWS. Not shown after an STT lock, in VS (velocity search: the vertical axis is not range) or in the dogfight modes. In the NAV main mode (key 1) the export data only reports ROUTE and gives no radar sub-mode, so the cursor is not shown there yet.
+- The cursor range can be encoded in two ways (the radar may store the cursor position as "middle = half range" or "bottom = 0"). The mod assumes the first and decides from the altitude coverage the radar reports and from the target range when you lock with the cursor; the result goes to dcs.log (`radar cursor: TDC range convention ...`). If the bars on the SIT and the cursor on the radar display clearly disagree in range, please send the dcs.log lines containing `radar cursor` together with Logs/F15DL_radar_trace.tsv.
+
+**The DIAG page** shows the export state, the number of threats and steerpoints, the age in seconds of each data section (TRK tracks, STS status, RDR radar, THR threats) and the current alignment offsets. It is for troubleshooting.
+
+## 6. SAM threat rings
+
+**Where the data comes from**: like the L16 tracks, from the world object list of the standard DCS Export API (LoGetWorldObjects). The mod groups the hostile coalition's ground air-defence units and ships by group, centres each ring on the mean position of the launchers and draws it with the nominal maximum range of that system. Only hostile sites are drawn, not friendly or neutral ones. When the server turns object export off (common in multiplayer) there are no threat rings - only RDR ONLY, as with the L16 tracks.
+The site list is refreshed with each world read (every 1-20 s, see section 8): a new site appears at most one read interval late, and a destroyed site disappears at the next read. The ring positions relative to ownship are recomputed every 0.1 s, independent of the read interval.
+
+**Colours**:
+
+| Colour | Meaning |
+| --- | --- |
+| Amber | Radar emitting, or state unknown |
+| Magenta | Ownship is inside the ring (within range) |
+| Grey | Radar off, or the site's search/tracking radar no longer exists (e.g. only launchers left); grey wins over magenta |
+
+The radar state comes from the RadarActive flag of the units in the export data: the 16 sites nearest ownship are re-checked every 2 s (a destroyed radar vehicle is noticed then too), the others with each world read. How reliable that flag is on each air-defence type has not been tested one by one in DCS.
+
+**Label in the centre of a ring**: a number is the SA number (2, 3, 5, 6, 8, 9, 10, 11, 13, 15, 19); S = early-warning radar (letter only, no ring); PT = Patriot, HK = Hawk, NS = NASAMS, RO = Roland, RP = Rapier, H7 = HQ-7, CH = Chaparral, AV = Avenger, LB = Linebacker; ships: N4/N6/N9/N12 = SA-N-4/6/9/12, H9/H16 = HHQ-9/16, SM1/SM2 = Standard SM-1/SM-2. AAA (A) and MANPADS (18 = Igla, ST = Stinger) are off by default to keep the picture clean.
+
+**How many and how far**: every 2 s the export side sorts the sites by distance to the edge of their ring and hands the nearest (most dangerous) 60 to the page; the page draws at most 12 rings at a time, again nearest ring edge first. A ring whose centre is off the page but which reaches onto it is drawn on the page as far as it shows. Ring size scales with the range. Large rings are made of 64 short dashes and look dashed; smaller rings on the page use fewer dashes (32/16/8, the same dash length) and look solid, which saves many draw calls.
+
+**The ranges are nominal**: they come from public sources, not from DCS internals, and do not mean the site can hit you right now. To change a range, add a system or turn on AAA/MANPADS, create `DCS user folder/Mods/tech/F15C_DL/threat_user.lua`, for example:
+
+```lua
+return {
+    options = {aaa = true, manpad = true},
+    systems = {
+        -- code: label code (1-99 shown as a number); range: metres; p: {a lowercase part of the unit type name, role}
+        {code = 10, range = 90000, kind = 'sam', p = {{'s-300ps 5p85', 'ln'}, {'s-300ps 40b6m', 'tr'}}},
+    },
+}
+```
+
+Your table is matched before the built-in one. Roles: ln = launcher without its own radar, telar = launcher with radar, ir = infrared/optical launcher, tr = separate radar, ewr = early-warning radar, ship = ship. The built-in table is in export/threat_table.lua. Changes take effect when you re-enter the mission.
+
+## 7. Helmet display (HMD)
+
+The layout follows the A/A page of the Modern F-15E (WDL) HMD: own radar and datalink contacts, a TD box and locator arrow for the current target, flight data, the missile range scale and missile times are drawn on the helmet, so you see them wherever you look. It only displays; the aircraft and its weapons are unchanged.
+
+**On/off**: on every time you enter the cockpit, with a cross in the middle of the view; toggle it with "F-15C DL HMD: On / off". The HMD and the SIT page share one export channel: without the export running you get the cross and the data blocks but no contact symbols. Nothing is shown in external views.
+
+**Data blocks** (green, single colour, in the HUD's style; they move with your head):
+
+- Line-of-sight centre: with an AIM-120 selected, the ASE circle (dashed without a lock, solid with one); otherwise a small cross.
+- Top-left box: indicated airspeed (knots), with angle of attack (degrees) after the alpha symbol (∝) below it. Top-right box: barometric altitude (feet), thousands large and the last three digits small, e.g. 25000 as a large 25 and a small 000; below 1,000 ft a single number.
+- Top box: aircraft magnetic heading; bottom box: magnetic heading of your line of sight.
+- Three lines at the lower left: the selected missile and how many are left (A = AIM-120, M = AIM-7, S = AIM-9, followed by the variant letter, e.g. A4C = four AIM-120C) with the radar mode (RWS/TWS/STT/VS/BORE/VERT/SS); Mach number; current G and the highest G of the sortie (e.g. 1.3 5.2G).
+- Three lines at the lower right (with a locked target): R = target range (NM); the time line (see "Missile times" below); bearing-range from the bullseye to ownship (e.g. 064-46, the same as the cyan readout at the bottom right of the SIT).
+- The range scale is to the right of the line-of-sight centre, see "Missile range scale" below.
+- While you look through the HUD (line of sight within the HUD), these data blocks, the ASE circle and the range scale blank out so they do not overlap the HUD.
+- While you look down at the instruments and displays (within 90 degrees left or right of the nose and below about 15 degrees, lower the further to the side), the whole HMD including the cross blanks out, so it does not cover the SIT page on the PACS.
+
+**Contact symbols** (fixed on the contacts' real directions; only those within about 15 degrees of your line of sight are shown):
+
+| Symbol | Meaning |
+| --- | --- |
+| Triangle, point down | Hostile aircraft |
+| Circle | Friendly aircraft |
+| Flat rectangle | Unknown |
+| Circle with a number above it | Member of your flight; the number is its position in the flight |
+| Box (TD box) with a number to its right | The current target (the same one as the HUD's TD box); the number is slant range (NM); an X in the box means it is friendly; a star below the box is the shoot cue (the fire control says you can launch) |
+| Number below a symbol | Seconds until our missile is estimated to hit (an estimate, see "Missile times"); a leading A means the AIM-120 has gone active; "--" means a missile is in flight but no intercept can be estimated (fired out of range, or the target turned away) |
+| Arrow from the cross, number below the cross | The current target is outside the field of view: the arrow points where to turn your head, the number is how far the target is off your line of sight (degrees) |
+
+Solid means your own radar sees it too, dashed means only the datalink sees it (as on the SIT page). Range (NM) is to the left of a symbol, altitude (thousands of feet) to the right. At most 32 symbols are drawn, nearest first. While the current target is inside the HUD, the HUD's own TD box shows it and the HMD does not draw a second one (except with the DIAG page on).
+
+**Missile range scale**: with a locked target, and once FC3 has computed a launch zone for the selected missile (that is, when the HUD shows its range scale), a vertical scale appears to the right of the line-of-sight centre. The bottom is zero range and the top is the scale limit (the number on top, in NM; it switches automatically between 5/10/20/40/80/160 so that the maximum range stays on the scale). The value at half scale is marked on the right at the middle:
+
+| Mark | Meaning |
+| --- | --- |
+| Longest tick on the right, with its end bent down | Maximum range (RAERO, the farthest the missile can fly aerodynamically) |
+| Medium tick on the right | Range for probable intercept (RPI, the effective maximum launch range allowing for target manoeuvres) |
+| Solid bar on the right | No-escape zone: from minimum range to RTR; the target cannot escape even by turning away |
+| Shortest tick on the right | Minimum range (RMIN) |
+| Caret ">" on the left and the number beside it | Current target range (stays at the top when beyond the scale); the number is the closure rate (knots) |
+| SHOOT below the scale | The fire control says you can launch (the same source as the HUD's shoot cue); with the TD box in view, a star below the box instead |
+
+These values are not estimated by the mod: they are the launch zone FC3 has computed for the selected missile and the locked target, the same source as the HUD's range scale, and they change in real time with altitude, speed, target aspect and closure.
+
+The range scale is hidden: without a locked target; when FC3 gives no launch zone (with no missile selected the HUD has no range scale either); while you look through the HUD (the HUD has its own range scale, and the HMD data blocks always blank there); while you look down into the cockpit; and when the data has stopped for more than 1 s. You can move it in hmd_user.lua with dlz_x, dlz_y and dlz_height (milliradians).
+
+**TWS volleys**: in FC3's TWS the first designated target is the primary, and targets designated after it queue up in order; after each AIM-120 launch the HUD steps to the next designated target, and back to the first after the last. The export API keeps the target list in the same order and does not say which target the HUD is on, so the mod steps at each launch as well: the range scale, the TD box, range and time at the lower right, and the SIT primary target block and lock line all follow the HUD. If you see the HMD and the HUD on different targets, please send your dcs.log (each launch logs a `launch: ...` line, see section 9).
+
+**Missile times (estimates)**:
+
+- Before launch: the time line at the lower right shows "nn SEC" (steady), the estimated time of flight if you fired at the current target now; nothing is shown when the target is out of range (no intercept estimated).
+- After launch: under the symbol (or TD box) of every target that one of our missiles is flying at, the estimated seconds to impact, counting down to 0; with an A in front once the AIM-120 is estimated to have gone active (about 10 NM from the target); with several missiles at one target, the earliest. While a missile of ours is flying at the current target, the time line at the lower right shows a flashing "nn SEC", followed by "T nn", the seconds until the AIM-120 goes active.
+- A missile is dropped when its target is shot down (leaves the world list), 2 s after its estimated impact, or after its longest flight time.
+
+These times do not come from FC3: the DCS Export API cannot see missiles in flight, so the mod estimates them from the launch time, the target's live motion and the missile's performance - the missile is modelled as a boost phase followed by drag deceleration toward the predicted intercept point, with the drag of each shot calibrated to the maximum range RAERO that FC3 gives for it. The trend with range therefore matches the launch zone, but the exact seconds will differ from FC3's own M (impact) / T (active) timers on the HUD, and they jump when the target manoeuvres. For every missile, dcs.log gets one line with the estimate at launch and one with what actually happened, e.g. `missile 2 (AIM-120 at 18801153): target left the world list (destroyed?) 38.2 s after launch; estimate at launch 41.0 s`. The moment the target is shot down is the actual time of impact, so sending these lines back helps calibrate the model.
+
+**Range and declutter**:
+
+- Range cycle: 10/20/40/80 NM, 80 by default. The locked target, TWS tracks and flight members are shown at any range.
+- Declutter: 0 = everything; 1 = hide contacts seen only by the datalink (flight members excepted); 2 = no contact symbols, only the TD box, the arrow and the data blocks.
+- After each key press the current setting shows near the bottom for about 2 s.
+
+The data sources are the same as for the SIT page (section 8).
+
+**DIAG page** (DIAG page on/off): raw data at the top left, plus a diamond showing where the aircraft's nose points. With your head straight, the diamond should sit on the central cross and match the HUD's nose marker. With the DIAG page on, a current target inside the HUD gets a TD box too, so you can compare it directly with the HUD's own TD box. The rows:
+
+| Row | Meaning |
+| --- | --- |
+| POSE / AGE / HZ | Head pose data: 1 = normal, 0 = no data, 2 = interrupted, 3 = not in the cockpit view; delay (ms); records received per second (should be close to the frame rate) |
+| HEAD | Line of sight relative to the nose: yaw, pitch (degrees, right/up positive) |
+| SVC | Head angles DCS sends to cockpit devices directly: 1 = received; then yaw and pitch |
+| SIGN / SRC | Bank sign (detected automatically, normally 1); data source: 1 = world, 0 = own radar, 2 = none |
+| ROWS / VIS | Contacts received; contacts drawn in the field of view |
+| READ / W / MISS | How the cockpit reads the pose: 1 = following a kept-open file, 2 = reopening each time; how the export writes it: 3 = continuous stream, 2 = reopening each time; missed reads while following (after 3 it switches to reopening) |
+| DLZ | Raw launch zone (NM): maximum range, probable-intercept range, no-escape range, minimum range; -1 without data |
+
+**Alignment trim** (rarely needed): if all contact symbols sit off the real targets by the same amount, create `DCS user folder/Mods/tech/F15C_DL/hmd_user.lua`:
+
+```lua
+return {bias_x = 0, bias_y = -3}   -- milliradians, positive = right/up; 1 degree is about 17.5
+```
+
+You can also change contact_fov (radius of the field in which contacts are shown, degrees, 15 by default), cockpit_blank (0 = do not blank while looking down into the cockpit) and more; the fields are listed in Cockpit/Scripts/hmd_config.lua. The file is read as data only - code in it is not run. Changes take effect the next time you enter the cockpit, and the file is kept when you uninstall.
+
+**Not possible**:
+
+- Radar acquisition along the line of sight (the Modern F-15E HMD's BST / super search slaved to the helmet) and off-boresight AIM-9 cueing with the helmet: FC3's radar and seeker logic lives in the game executable and is not open to Lua.
+- Head roll is applied to the contact symbols only; the data blocks are not corrected for roll.
+- No cockpit masking: a target behind the airframe still shows its symbol, as on the real JHMCS.
+
+## 8. Data sources, performance and multiplayer
+
+**Data sources**: L16 means the server allows object export, so all aircraft in the world are used and coloured by coalition. This is a simulated datalink picture and does not reproduce the detection and identification logic of the real F-15C FDL / Link 16. RDR ONLY means only contacts your own radar sees: identity is always unknown and there are no threat rings. A server can restrict the export of objects, radar data or ownship data, and the mod does not get around those restrictions; multiplayer servers usually turn object export off, which leaves RDR ONLY.
+
+**No API changes, no red shield from this mod**: the mod uses only the standard Export.lua functions. It does not call net.dostring_in, needs no unsafe API setting in autoexec.cfg and does not modify MissionScripting.lua; apart from the shared Quaggles input script it puts no file into the game installation folder. The bullseye readouts use F15DL_bullseye.lua, a read-only hook in the DCS user folder: once per mission, 15 s after the start (to stay clear of the sync phase when joining a multiplayer server), it reads the mission's bullseye coordinates and writes them to a small file in Logs. The server integrity check itself (red/green shield) has not been observed in DCS.
+
+**Amount of data and refresh rates**:
+
+- The export side sends at most the 160 aircraft and ships nearest ownship (the locked target is always among them); the SIT page draws only those within the displayed range, the nearest 96 first, with +N at the top right for the rest.
+- The world object list (LoGetWorldObjects) is read every 1-20 s. The interval adapts to how long the last read took (about 250 times the read time, at least 3 s with more than 1,500 units), and the list is processed over the following frames, at most 1,000 units per frame.
+- Between reads, the nearest contacts are refreshed one by one with LoGetObjectById: the nearest 40 every 0.2 s, the next 80 about once a second, the rest only at world reads; contacts newly seen by your own radar are added at once. A newly spawned aircraft appears at most one read interval (1-20 s) late.
+- Every 2 s the SAM sites are re-sorted by distance to their ring edge, and the radars of the nearest 16 are re-checked.
+- The export side writes one data file, `Logs/F15DL_data_v2.txt`, every 0.1 s; the cockpit side skips unchanged data and writes display parameters only when a value changes.
+- HMD head pose: the export side writes one record of about 170 bytes per frame, alternating between `Logs/F15DL_pose_v2a.txt` and `F15DL_pose_v2b.txt` (both only a few kB); the HMD cockpit device reads every 0.01 s.
+
+**Measuring in DCS**: while flying the F-15C, dcs.log gets perf lines every 60 s, for example:
+
+```
+F15DL ... perf: export 11.72 ms per second (534 cycles, max 19.9 ms); world 4092 objects, 17 scans, scan avg 7.4 ms max 19.0 ms, every 3.0 s, sort 104.3 ms
+F15DL ... perf: cockpit 6.18 ms per second (avg 0.309 ms per update, max 2.2 ms), 99 parameter writes per second
+```
+
+- `export ... ms per second`: milliseconds of the main thread the export side uses per second (about 10-25 in the offline load tests); `max` is the longest single run, usually the frame with a world read.
+- `world N objects`: units in the world; `scan avg/max`: time of one world read; `every`: the current read interval.
+- `cockpit ... ms per second`: milliseconds per second used on the cockpit side; `parameter writes`: display parameters written per second.
+- The HMD adds two lines: on the export side `HMD pose: N records in 60 s (...), X ms per second` (the cost of writing the head pose; measured at about 40-50 ms per second in DCS 2.9.31), and on the cockpit side `HMD: perf: ...`.
+
+**Optional settings**: if scan max is large (say above 50 ms) and you notice a hitch every few seconds, create `DCS user folder/Mods/tech/F15C_DL/export_user.lua`:
+
+```lua
+return {
+    scan_min = 10,      -- minimum seconds between two world reads (1-60); without it the interval follows the measured cost
+    -- world = false,   -- remove the leading -- to skip world reads entirely: no L16 tracks or threat rings, own radar only (RDR ONLY), as on a server with object export off
+}
+```
+
+It takes effect when you re-enter the mission; the `export hook installed` line in dcs.log shows the setting in use. With a longer interval, new aircraft and sites also show up correspondingly later (aircraft seen by your own radar are not affected). A broken file is ignored and the defaults are used; uninstalling does not delete it.
+
+**Other mods**: each of the two mods only works in its own aircraft; while you fly the F-15C, the MiG-29S SA export script just checks the aircraft type each frame and returns. The cost of SRS, Tacview and other export scripts is not included in the perf numbers above, and disconnects caused by the network or the server itself cannot be fixed by this mod.
+
+**Other limits**:
+
+- The overlay is drawn after post-processing, so it covers your arms, the stick and the like; use the overlay toggle when you need the original PACS.
+- VR, the integrity checks of individual multiplayer servers, replacement cockpit mods (such as an F-15J cockpit) and future DCS updates have not all been tested. A different cockpit model can put the screen elsewhere; align it as in section 4.
+- The package contains no extra permission settings, custom fonts or DLLs, and no files of other aircraft.
+
+## 9. Troubleshooting
+
+If you get "Install.ps1 does not exist", or the path contains AppData/Local/Temp and a zip temporary folder, the package was not fully extracted: close the window, extract the whole ZIP and run it again from a normal folder.
+
+**First checks** (worth going through once on your first flight):
+
+1. Start a single-player F-15C mission, check that the overlay toggle switches between the SIT page and the original PACS, then check the picture position as in section 4.
+2. Lock a target and check the cyan line, the top-left bearing/range and the type at the bottom right; drop countermeasures and watch C/F count down; fire a missile and watch A/M/S count down.
+3. Place a hostile SA-6 or SA-11 site and check the ring's position and colour; it should turn magenta when you fly into it, and disappear and come back when you press THRT.
+4. HMD: symbols stay on the targets as you turn your head, the TD box sits on the locked target, and an arrow appears when it is out of view; after a pause, or when you come back from an external view, the symbols should return within about 0.3 s. If all symbols sit off the targets, note the direction and roughly how far, and correct it with the bias in hmd_user.lua (section 7), or report it.
+5. Range scale: with a target locked and a missile selected, the marks on the HMD scale should match the HUD's range scale (open the HMD DIAG page to compare the raw values in the DLZ row).
+6. TWS volley: check that the HMD's TD box and range scale step to the next target together with the HUD. Missile times: before a launch, note FC3's M time under the VSD and compare it with SEC at the lower right of the HMD.
+
+**Common problems**:
+
+- **No F-15C DL categories in the controls**: make sure the F-15C is selected and that Quaggles is in the game installation folder's Scripts/Hooks (dcs.log should contain `Quaggles.InputCommandInjector ... Successfully injected function wrapper`). Then compare, using the table in section 2, the actual path of the F-15C input files in your game with the paths under InputCommands - no extra and no missing folder level. If they still do not match, set verboseLogging to true in InputCommands/settings.lua, restart DCS and search dcs.log for `Translated path`: that is the path Quaggles actually looks for.
+- **The page shows but has no data** (NO DL, EXPORT 0 on the DIAG page, or AGE counting up): check the F15DL block at the end of DCS user folder/Scripts/Export.lua, and check in a mission that Logs/F15DL_data_v2.txt is being updated. If another export script earlier in Export.lua fails, dcs.log shows `an earlier Export.lua hook failed`, and this mod carries on regardless.
+- **No bullseye symbol or readouts**: make sure F15DL_bullseye.lua is in DCS user folder/Scripts/Hooks; dcs.log should contain `bullseye hook loaded` and, about 15 s after the mission starts, `bullseye written`, and Logs should contain F15DL_bullseye_v1.txt. Nothing is shown if the mission sets no bullseye for your coalition.
+- **No picture at all**: search dcs.log for F15DL. You should see `F-15C DL export hook installed v1.0.0`, `device initialized v1.0.0` and `MPCD overlay v1.0.0 built`, and for the HMD `HMD page v1.0.0 built` and `HMD: device initialized v1.0.0`. If a line is missing, check that the matching files are in the right place.
+- **The HMD shows the cross and data blocks but no contact symbols**: look at the `HMD pose` and `HMD: perf` lines in dcs.log (poses per second, state, read mode) and send them with your report.
+- **Stutters or disconnects on a multiplayer server**: check the perf lines in dcs.log first (section 8). If export uses far more than a few tens of ms per second, or scan max is large, raise the read interval or turn world reads off with export_user.lua. If the numbers look normal and it still stutters, the cause is most likely another mod, the network or the server; uninstall this mod once to compare.
+- **Wrong scan-limit direction, radar mode, or radar cursor position on the SIT**: Logs/F15DL_radar_trace.tsv (one line per cursor move, at most 600 per flight) and Logs/F15DL_modes_seen.txt record the raw values, and the dcs.log lines containing `radar cursor` record the cursor range decision. Please include them in your report.
+
+**HMD and range scale log lines** (lines starting with F15DL in dcs.log):
+
+| Log line | Meaning |
+| --- | --- |
+| `HMD pose: file handle methods: write ..., flush ..., setvbuf ..., seek ...` | Logged at the first head-pose write: which operations DCS's Lua file handles support |
+| `HMD pose: writing a record stream through one handle kept open ...` | Writing continuously through one kept-open file, the cheapest way |
+| `HMD pose: record stream not usable (...); writing each record by reopening the file` | The kept-open file cannot be used, so each record is written by reopening the file; this is the usual case in DCS 2.9.31 and does not affect the display |
+| `HMD: first view pose record received (export writer mode N)` | The cockpit side received its first pose record; 3 = continuous stream, 2 = reopening each time |
+| `HMD pose: N records in 60 s (...), X ms per second` | Once a minute: N should be close to frame rate x 60; X is the cost of writing the pose |
+| `HMD: perf: ... pose N per second (...)` | Once a minute: the HMD cockpit device's cost, poses received per second and the read mode |
+| `HMD: pose file: the kept-open read handle missed records` or `following the record stream given up` | The cockpit's kept-open read handle does not see new data, so it switched to reopening by itself; the display is not affected. Please send these lines |
+| `launch zone data present: RAERO ... RPI ... RTR ... RMIN ... m` | FC3's launch zone (the range scale's data) received for the first time |
+| `launch zone: a target has been locked for 10 s without DLZ data in its record` | Still no launch zone 10 s after a lock, so the range scale cannot appear; please send this line |
+| `HMD: range bar: shown` / `HMD: range bar: hidden: ...` | The range scale appeared or was hidden, followed by the reason, e.g. no locked target, no launch zone (locked, but FC3 gave no zone), no status data (export data interrupted) |
+| `HMD: range bar, last 60 s: ...` | Once a minute: time spent in each range-scale state |
+| `locks: TWS, N records, primary #1 (...): ...` | Several targets designated in TWS: FC3's target list and the primary target the mod chose |
+| `weapon: CurrentStation ...` | The selected station changed |
+| `launch: AIM-120 at ... estimated time of flight ... ; HUD target now #n` | One line per launch: the estimated time of flight, and which target the mod stepped to with the HUD |
+| `launch probe: LoGetWorldObjects('ballistic') ...` | At the first two launches: whether DCS lists missiles in flight; if the number is not 0, please send it - the mod could then follow the real missiles |
+| `missile n (...): ... s after launch; estimate at launch ... s` | One line when each missile ends; if the target was shot down, "after launch" is the actual time of flight, to compare with the estimate at launch |
+
+**When you report a problem**: search DCS user folder/Logs/dcs.log for F15DL and include the relevant lines and a screenshot; for radar problems also include Logs/F15DL_radar_trace.tsv and F15DL_modes_seen.txt. If the range scale disappears unexpectedly, just send dcs.log - no further description needed. The mod writes only a few diagnostic files, so there is no need to copy anyone's whole Logs folder.
+
+## 10. Uninstalling
+
+**With the uninstaller**: close DCS, double-click Uninstall.cmd and choose the DCS user folder you installed into. It removes the mod's files (including F15DL_bullseye.lua in Scripts/Hooks), restores the files the installer replaced, removes only the mod's Export.lua block (content other mods added later is kept) and deletes mod folders left empty.
+If you changed any of the mod's files after installing, the uninstaller stops instead of overwriting your changes; check them and back them up first. The backups of the original files are in DCS user folder/.F15DL-Package/backups.
+The alignment file Config/F15C_DL_calibration.lua and your own geometry_user.lua, threat_user.lua, export_user.lua and hmd_user.lua are not deleted; remove them by hand if you no longer need them. The F15DL_* files in Logs are small runtime files that you can also delete by hand.
+Quaggles is a shared dependency and stays when you uninstall this mod. Once you are sure no other mod (such as MiG-29S SA) needs it, you can remove it from the game installation folder's Scripts/Hooks yourself.
+
+**By hand**: delete Mods/tech/F15C_DL, Scripts/Hooks/F15DL_bullseye.lua and the F15DL block in Export.lua from the DCS user folder, and the nineteen commands from the input tables. If an input file holds other custom commands, do not delete the whole file.
+
+## 11. Sharing
+
+Please share the whole ZIP, or a link to the GitHub Releases page, with the guides, the installer and the third-party licence; do not share just the Mods folder.
+The package contains no personal Export.lua, account data, hardware bindings, logs or alignment files.
+package-manifest.json lists the hash of every file to detect missing or damaged files. It is not a digital signature and does not replace judging whether you trust where the package came from.

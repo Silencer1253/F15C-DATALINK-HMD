@@ -3,7 +3,7 @@
 -- Layout follows the F-15E SIT: compass circle centred on the display,
 -- DECENTERED puts ownship low; range = ownship to the top of the circle.
 return {
-    version = "0.9.12",
+    version = "1.0.0",
     capacity = 96,                         -- drawn track slots; nearest tracks win
     ranges = {5, 10, 20, 40, 80, 160, 320}, -- NM
     default_range = 5,                     -- 80 NM

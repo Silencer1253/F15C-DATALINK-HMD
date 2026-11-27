@@ -2,3 +2,7 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 *.png binary
+# Copied byte for byte into the package: keep the exact bytes on every platform.
+# The installers find their Export.lua block by the loader's bytes.
+pkg/Export-loader.txt -text
+third_party/** -text

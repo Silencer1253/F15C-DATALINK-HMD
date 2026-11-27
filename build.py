@@ -4,7 +4,7 @@ usage: python3 build.py   (needs the "markdown" package: pip install markdown)""
 import hashlib, json, os, shutil, sys, zipfile
 import markdown
 
-VERSION = "0.9.12"
+VERSION = "1.0.0"
 NAME = f"F15C_DL_v{VERSION}_Release"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = f"{HERE}/src"
@@ -70,11 +70,7 @@ with open(f"{PKG}/VERSION.txt", encoding="ascii") as f:
     text_file("VERSION.txt", f.read(), ascii_only=True)
 with open(f"{PKG}/PACKAGE_CHECKS.txt", encoding="utf-8") as f:
     text_file("PACKAGE_CHECKS.txt", f.read(), bom=True)
-with open(f"{PKG}/安装使用说明.md", encoding="utf-8") as f:
-    md = f.read()
-text_file("安装使用说明.md", md)
-text_file("安装使用说明.txt", md, bom=True)
-style = ('body{max-width:980px;margin:36px auto;padding:0 24px;font:16px/1.75 "Microsoft YaHei",sans-serif;color:#17252c}'
+STYLE = ('body{max-width:980px;margin:36px auto;padding:0 24px;font:16px/1.75 FONT;color:#17252c}'
          'h1,h2{line-height:1.4}h2{margin-top:36px;border-bottom:1px solid #ccd8df}table{width:100%;border-collapse:collapse}'
          'td,th{border:1px solid #ccd8df;padding:8px;vertical-align:top;text-align:left}th{background:#edf4f6}'
          'code,pre{background:#f1f4f6;border-radius:4px}code{padding:2px 4px}pre{padding:16px;overflow:auto}a{color:#086a9b}'
@@ -91,10 +87,18 @@ def lists(text):
             out.append("")
         out.append(line)
     return "\n".join(out)
-body = markdown.markdown(lists(md), extensions=["tables", "fenced_code"])
-html = (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>F-15C DL 安装使用说明</title>'
-        f'<style>{style}</style><body>{body}</body></html>\n')
-text_file("安装使用说明.html", html, eol="lf")
+# Player guides: the same Markdown shipped as .md, .txt (BOM, for Notepad) and .html.
+for stem, lang, title, font in (("安装使用说明", "zh-CN", "F-15C DL 安装使用说明", '"Microsoft YaHei",sans-serif'),
+                                ("User_Guide", "en", "F-15C DL User Guide", '"Segoe UI",Arial,sans-serif')):
+    with open(f"{PKG}/{stem}.md", encoding="utf-8") as f:
+        md = f.read()
+    text_file(f"{stem}.md", md)
+    text_file(f"{stem}.txt", md, bom=True)
+    # sane_lists keeps a numbered list's first number (steps 3-4 after a table stay 3-4).
+    body = markdown.markdown(lists(md), extensions=["tables", "fenced_code", "sane_lists"])
+    html = (f'<!doctype html><html lang="{lang}"><meta charset="utf-8"><title>{title}</title>'
+            f'<style>{STYLE.replace("FONT", font)}</style><body>{body}</body></html>\n')
+    text_file(f"{stem}.html", html, eol="lf")
 
 # Manifest.
 entries = []
