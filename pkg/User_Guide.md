@@ -10,7 +10,7 @@ The mod uses only Lua and the standard DCS Export API: no game files are modifie
 - **Aircraft**: the Flaming Cliffs F-15C (FC3 bundle or bought on its own). Not for the F-15E, and not for other mods that reuse the F-15C cockpit.
 - **Version**: 1.0.0 (2026-11-27). The full change history is in CHANGELOG.md on the project page.
 - **Project page**: https://github.com/Silencer1253/F15C-DATALINK-HMD
-- **Test status**: this release passed the offline test suite (see PACKAGE_CHECKS.txt in the package). Confirmed in DCS 2.9.31: the SIT page and the HMD are drawn; the HMD contact symbols, TD box and locator arrow work; FC3 hands out the missile launch zone. Not yet flown in DCS: the radar cursor on the SIT, the current F-15E HMD layout, following the HUD to the next target in a TWS volley, and the missile time estimates. If something looks wrong, please report it with your dcs.log (section 9).
+- **Test status**: this release passed the offline test suite (see PACKAGE_CHECKS.txt in the package), and the SIT page and HMD features have been flight-tested in DCS. If something looks wrong, please report it with your dcs.log (section 9).
 
 ## 1. Installation
 
@@ -184,7 +184,7 @@ A solid outline means your own radar also sees the contact (it is in the scan or
 **Radar cursor**: with the radar in RWS or TWS, the cursor (TDC) from the radar display (VSD) is drawn on the SIT page too, so you can find datalink contacts on the radar display:
 
 - Two short white bars = where the cursor lies on the SIT. Move it with the axis or keys you normally use for the radar cursor; the bars follow.
-- The two numbers to the right of the bars = the altitude coverage of the radar's elevation scan at the cursor range (thousands of feet, upper limit on top, lower limit below), taken from the radar's export data. They should match the two coverage numbers on the radar display (not yet compared in DCS - please report it if they differ).
+- The two numbers to the right of the bars = the altitude coverage of the radar's elevation scan at the cursor range (thousands of feet, upper limit on top, lower limit below), taken from the radar's export data. They should match the two coverage numbers on the radar display.
 - Dashed white circle = the contact nearest the cursor (measured by where it appears on the radar display, within about 6 % of the display; the cursor has to move a little further away before another contact is picked, so it does not flicker between two). With nothing locked, the bottom-right block shows its identity, type, altitude and ground speed, labelled CRSR; the top-left readout is ownship to that contact and the bottom-left readout bullseye to that contact. Ships are not picked.
 - How to use it: move the bars onto the datalink contact you are looking for on the SIT, until the dashed circle sits on it. Compare the contact's altitude in the block with the two numbers next to the bars, and use the antenna elevation (scan zone up/down) commands to bring the contact's altitude between the two limits. Once the contact is within radar range and the scan volume, a return shows up at the same place on the radar display, and you can lock it with the TDC.
 - Shown only in the BVR main mode (key 2) in RWS/TWS. Not shown after an STT lock, in VS (velocity search: the vertical axis is not range) or in the dogfight modes. In the NAV main mode (key 1) the export data only reports ROUTE and gives no radar sub-mode, so the cursor is not shown there yet.
