@@ -1,0 +1,4 @@
+
+-- BEGIN F15DL DATALINK
+pcall(dofile, require("lfs").writedir() .. "Mods/tech/F15C_DL/f15dl_export.lua")
+-- END F15DL DATALINK

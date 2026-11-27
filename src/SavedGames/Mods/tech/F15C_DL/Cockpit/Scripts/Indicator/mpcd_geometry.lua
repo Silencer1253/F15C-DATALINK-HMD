@@ -1,0 +1,20 @@
+-- Pose of the F-15C lower-left MPCD (PACS) screen, metres and degrees,
+-- relative to the cockpit-shape origin: x + right, y + up, z + forward.
+-- Rotations use the same convention as the MiG-29S SA overlay:
+-- init_rot = {roll (about z, in-plane), yaw (about y), pitch (about x)}.
+-- Source: the screen connectors MFD-PLASHKA-CENTER / UP / DOWN / RIGHT in
+-- Mods/aircraft/F-15C/Cockpit/Shape/Cockpit_F-15C.EDM (DCS 2.9.31.29434):
+-- centre = midpoint of UP and DOWN, height = UP-DOWN, width = 2 x CENTER-RIGHT,
+-- pitch = tilt of the UP-DOWN line (top leans away by 14.07 degrees). That
+-- area (119.4 x 125.0 mm) is smaller than the glass: a cockpit screenshot of
+-- 0.9.7 showed uncovered glass 4.7 mm left, 6.7 mm right and 2.8 mm above it
+-- (none below). Since 0.9.9 the page covers the glass: 130.8 x 127.9 mm,
+-- centre 1.0 mm right and 1.4 mm up the screen plane from the connectors'.
+-- The black background reaches 8 mm further on every side (mpcd_page.lua);
+-- the bezel in front hides that part (in the screenshot the page is cut by
+-- the bezel's rounded corners), so no glass shows when the head moves.
+-- Fine-tune in the cockpit with the CAL page (saved to
+-- Saved Games/DCS/Config/F15C_DL_calibration.lua). To change the base values
+-- without touching this file, create Saved Games/DCS/Mods/tech/F15C_DL/geometry_user.lua
+-- returning a table with any of these fields, e.g. return {z=0.745}
+return {x=-0.26181,y=-0.53662,z=0.74253,roll=0.0,yaw=0.0,pitch=14.071,width=0.13075,height=0.12785}

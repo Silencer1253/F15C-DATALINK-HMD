@@ -1,0 +1,8 @@
+# build output and offline test output
+build/
+sim/
+__pycache__/
+*.pyc
+*.zip
+# local data read from the DCS cockpit model (not distributable)
+tools/
