@@ -1,7 +1,7 @@
 -- Multi-target AIM-120 volley in TWS, as FC3 hands it out: three designated
 -- targets (flags 0x08 each, as the F-15C's dcs.log showed, each with its own
 -- launch zone, designation order), launches at 5, 9 and 18 s. Checks that
--- the current target (TGT1 / DLZ1 / TD box row) steps 301 -> 302 -> 303 ->
+-- the current target (TGT1 / DLZ2 / TD box row) steps 301 -> 302 -> 303 ->
 -- 301 at the launches as FC3's HUD does, the time of flight before launch,
 -- the per-target time to impact in the HMD rows and its countdown, time to
 -- active, the end of a missile when its target leaves the world list, the
@@ -84,7 +84,7 @@ local function snapshot()
     end
     local d={}
     for _,id in ipairs({301,302,303}) do local p=objects[id].Position;d[id]=math.sqrt((p.x-own.x)^2+(p.y-own.y)^2+(p.z-own.z)^2) end
-    return {tgt=nums('TGT1'),dlz=nums('DLZ1'),tof=nums('TOF1'),wpn=nums('WPN1'),rows=rows,d=d}
+    return {tgt=nums('TGT1'),dlz=nums('DLZ2'),tof=nums('TOF1'),wpn=nums('WPN1'),rows=rows,d=d}
 end
 local function logged(text) for _,l in ipairs(S.logs) do if l:find(text,1,true) then return l end end return nil end
 local events={[5]=3,[9]=4,[18]=5}
@@ -138,4 +138,32 @@ local impact=logged('missile 1 (AIM-120 at 301): estimated impact passed')
 check('missile 1 ends 2 s after its estimated impact',impact~=nil)
 check('after the impact: 301 timer cleared',snaps[88].rows[301]==nil or snaps[88].rows[301][13]==-1)
 check('probe of LoGetWorldObjects(ballistic) logged once per launch, at most twice',logged("launch probe: LoGetWorldObjects('ballistic') answered, 0 objects")~=nil)
+
+-- Long shot high and fast: FC3 gives RAERO 60 NM at 40,000 ft, Mach 1.5;
+-- a target at 57 NM closing at 250 m/s is inside it, so the estimate must
+-- find an intercept even though it takes longer than the 120 s cap.
+do
+    local mod=(os.getenv('F15_ROOT') or '..')..'/src/SavedGames/Mods/tech/F15C_DL/'
+    local C=dofile(mod..'export/common.lua')
+    local MM=dofile(mod..'export/missiles.lua')(C)
+    local h,v0,vc=12192,443,250
+    local m=MM.model(3,v0,h,60*NM,vc)
+    local x=57*NM
+    local tau=MM.solve(m,0,0,h,0,x,h,0,-vc,0,0,0,nil)
+    check(string.format('60 NM RAERO high and fast: flight-time cap raised to %.0f s, intercept at 57 NM in %s s',m.tmax,tau and string.format('%.0f',tau) or 'none'),
+        m.from_raero and m.tmax>120 and tau~=nil and tau>100)
+    local short=MM.model(3,v0,h,25*NM,vc)
+    check(string.format('short RAERO (25 NM): cap stays at the model default (%.0f s)',short.tmax),short.tmax==120)
+    local beyond=MM.solve(m,0,0,h,0,66*NM,h,0,-vc,0,0,0,nil)
+    check('a target well beyond RAERO (66 NM) still gets no intercept',beyond==nil)
+    local inside=MM.solve(m,0,0,h,0,59.5*NM,h,0,-vc,0,0,0,nil)
+    local past=MM.solve(m,0,0,h,0,61.5*NM,h,0,-vc,0,0,0,nil)
+    check(string.format('the time stops about 1 NM past RAERO: 59.5 NM %s s, 61.5 NM %s',inside and string.format('%.0f',inside) or 'none',past and 'a time' or 'none'),
+        inside~=nil and past==nil)
+    -- Higher and faster: RAERO 75 NM at 45,000 ft and Mach 1.6. The fixed
+    -- 120 s cap gave no time from 63 NM on; now up to about 76 NM.
+    local hi=MM.model(3,472,13716,75*NM,vc)
+    local t70=MM.solve(hi,0,0,13716,0,70*NM,13716,0,-vc,0,0,0,nil)
+    check(string.format('75 NM RAERO: cap %.0f s, target at 70 NM gets %s',hi.tmax,t70 and string.format('%.0f s',t70) or 'none'),hi.tmax>150 and t70~=nil and t70>120)
+end
 os.exit(fail==0 and 0 or 1)

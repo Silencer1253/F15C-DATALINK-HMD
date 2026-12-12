@@ -1,11 +1,11 @@
 F-15C DL
-Version: 1.0.0
-Packaged: 2026-11-27
+Version: 1.1.0
+Packaged: 2026-12-12
 Supported aircraft: Flaming Cliffs F-15C only
 Project page: https://github.com/Silencer1253/F15C-DATALINK-HMD
 Derived from: MiG-29S SA 0.9.4 (same export -> cockpit device -> 3D overlay design)
-Contents: F-15E style SIT page on the PACS (MPCD) display - own radar and datalink contacts, SAM/ship threat rings, route, bullseye and bearing/range readouts, radar cursor (TDC) with altitude coverage; helmet display (HMD) in the Modern F-15E A/A layout - world-fixed contacts, TD box, locator arrow, flight data, missile range scale from FC3's launch zone, TWS volley stepping, estimated missile times; CMD/PowerShell installer with backup and rollback
-Changes in 1.0.0: first stable release, functionally the same as 0.9.12. Version number 1.0.0 (plugin, logs, package name), developer name in the DCS plugin list, the installer's closing hint (alignment is rarely needed); the Chinese guide rewritten for the current version, English guide added (User_Guide.md/.html/.txt), README_FIRST.txt in Chinese and English
-Upgrade from 0.9.x: run this package's Uninstall.cmd, then Install.cmd (key bindings, alignment file and *_user.lua files are kept)
+Contents: F-15E style SIT page on the PACS (MPCD) display - own radar and datalink contacts, SAM/ship threat rings, route, bullseye and bearing/range readouts, radar cursor (TDC) with altitude coverage; helmet display (HMD) in the Modern F-15E A/A layout - world-fixed contacts, TD box, locator arrow, flight data, missile range scale from FC3's launch zone with the HUD's scale, TWS volley stepping, estimated missile times; CMD/PowerShell installer with backup and rollback
+Changes in 1.1.0: HMD 1.3 times larger with 1.8 mrad lines; the green of ED's F-16C HUD (2, 255, 20) at luminosity 385 for lines; size, colour and brightness settable in hmd_user.lua; range scale top = the radar's range setting as on the HUD (10 NM with an AIM-9); missile times no longer given up at 120 s for long shots inside RAERO; more range-scale logging
+Upgrade from 1.0.0 or 0.9.x: run this package's Uninstall.cmd, then Install.cmd (key bindings, alignment file and *_user.lua files are kept)
 Full change history: CHANGELOG.md on the project page
 Installer revision: 1 (CMD + PowerShell; no EXE in this package)

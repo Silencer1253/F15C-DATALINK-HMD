@@ -83,7 +83,7 @@ local function primary(locks)
         else index,why=1,'first' end
     end
     local p=index and list[index]
-    return p,list,p and zone(p) or nil,index,why,zone
+    return p,list,p and zone(p) or nil,index,why,zone,function(t) return wrapper[t] end
 end
 
 -- Several locked records: what FC3 hands out and which one became the
@@ -185,21 +185,27 @@ local function flat(p) if type(p)=='table' and C.num(p.x) and C.num(p.z) then re
 -- Launch zone of the selected missile against the primary target, FC3's own
 -- numbers (the HUD's): RAERO maximum aerodynamic range, RPI maximum range
 -- with probable intercept, RTR no-escape range, RMIN minimum range, metres;
--- shoot = the sight's LaunchAuthorized. The first zone seen, and a lock held
--- for 10 s without one, are logged once.
---   DLZ1 time valid raero rpi rtr rmin shoot
+-- shoot = the sight's LaunchAuthorized; scale = the radar's range setting
+-- (sight.scale.distance, metres, 0 unknown), the top of the HUD's range
+-- scale. The first zone seen, and a lock held for 10 s without one, are
+-- logged once. With the first zone, every field of the zone table, of its
+-- lock record's wrapper and of the sight table is logged once too: any other
+-- number FC3 hands out there (its HUD's times, for one) shows up in the log.
+--   DLZ2 time valid raero rpi rtr rmin shoot scale
 local dlz_seen,lock_since,dlz_missing_logged=false,nil,false
-local function launch_zone(now,dlz,sight,locked)
+local function launch_zone(now,dlz,sight,locked,wrapper)
     local shoot=(type(sight)=='table' and sight.LaunchAuthorized==true) and 1 or 0
     local function m(v) v=C.num(v);return (v and v>=0 and v<1e6) and v or nil end
+    local scale=type(sight)=='table' and type(sight.scale)=='table' and m(sight.scale.distance) or 0
     local ra,rp,rt,rm
     if type(dlz)=='table' then ra,rp,rt,rm=m(dlz.RAERO),m(dlz.RPI),m(dlz.RTR),m(dlz.RMIN) end
     if ra and rp and rt and rm and ra>0 then
         if not dlz_seen then
             dlz_seen=true
-            C.log(log and log.INFO,string.format('launch zone data present: RAERO %.0f RPI %.0f RTR %.0f RMIN %.0f m',ra,rp,rt,rm))
+            C.log(log and log.INFO,string.format('launch zone data present: RAERO %.0f RPI %.0f RTR %.0f RMIN %.0f m, radar range %.0f m',ra,rp,rt,rm,scale))
+            C.log(log and log.INFO,'launch zone fields: '..C.fields(dlz)..' | lock record wrapper: '..C.fields(wrapper)..' | sight: '..C.fields(sight))
         end
-        return string.format('DLZ1 %.3f 1 %.1f %.1f %.1f %.1f %d\n',now,ra,rp,rt,rm,shoot)
+        return string.format('DLZ2 %.3f 1 %.1f %.1f %.1f %.1f %d %.0f\n',now,ra,rp,rt,rm,shoot,scale)
     end
     if locked then
         lock_since=lock_since or now
@@ -208,7 +214,7 @@ local function launch_zone(now,dlz,sight,locked)
             C.log(log and log.INFO,'launch zone: a target has been locked for 10 s without DLZ data in its record')
         end
     else lock_since=nil end
-    return string.format('DLZ1 %.3f 0 0 0 0 0 %d\n',now,shoot)
+    return string.format('DLZ2 %.3f 0 0 0 0 0 %d %.0f\n',now,shoot,scale)
 end
 -- Magnetic bearing (deg 0-359) and range (NM) from point a to point b.
 local function br(ax,az,bx,bz,decl)
@@ -282,9 +288,9 @@ function M.collect(self,now)
     ctx.snares,ctx.route=slow.snares,slow.route
     ctx.decl=slow.decl or 0
     ctx.own_id,ctx.own_side,ctx.own_group=slow.own_id,slow.own_side,slow.own_group
-    local zone_of
-    ctx.primary,ctx.lock_list,ctx.primary_dlz,ctx.primary_index,ctx.primary_why,zone_of=primary(ctx.locks)
-    ctx.zone_of=zone_of
+    local zone_of,wrapper_of
+    ctx.primary,ctx.lock_list,ctx.primary_dlz,ctx.primary_index,ctx.primary_why,zone_of,wrapper_of=primary(ctx.locks)
+    ctx.zone_of,ctx.wrapper_of=zone_of,wrapper_of
     local sight=ctx.sight
     ctx.radar_on,ctx.eos_on=-1,-1
     if type(sight)=='table' then
@@ -379,7 +385,8 @@ function M.append(parts,self,now,ctx)
     end
     lines[#lines+1]=string.format('TGT1 %.3f %d %.1f %.4f %.3f %.1f %d %.1f %.1f %d\n',now,valid,range,az,course,alt,class,closure,gs,source)
     lines[#lines+1]=T.encode(now,type_name)
-    lines[#lines+1]=launch_zone(now,source==1 and ctx.primary_dlz or nil,ctx.sight,source==1)
+    lines[#lines+1]=launch_zone(now,source==1 and ctx.primary_dlz or nil,ctx.sight,source==1,
+        source==1 and ctx.wrapper_of and ctx.wrapper_of(t) or nil)
     local snares=ctx.snares
     local function cm(v) v=C.num(v,-1);return (v>=0 and v<=99999 and v==math.floor(v)) and v or -1 end
     lines[#lines+1]=string.format('CM1 %.3f %d %d\n',now,type(snares)=='table' and cm(snares.chaff) or -1,type(snares)=='table' and cm(snares.flare) or -1)

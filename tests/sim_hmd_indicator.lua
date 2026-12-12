@@ -30,6 +30,9 @@ local t0=os.clock()
 dofile(page_subsets[1])
 local dt=os.clock()-t0
 check('page uses MILLYRADIANS',SCALE==MILLYRADIANS)
+-- Size factor and colours as the page read them (hmd_config + hmd_user.lua).
+local H=dofile(scripts..'hmd_settings.lua')(scripts,S.WRITEDIR..'Mods/tech/F15C_DL/')
+local K=H.scale
 local names,errors={},{}
 local allowed_props={kind=1,name=1,parent_element=1,collimated=1,init_pos=1,element_params=1,controllers=1,
     primitivetype=1,vertices=1,indices=1,material=1,additive_alpha=1,h_clip_relation=1,alignment=1,stringdefs=1,formats=1,value=1}
@@ -58,8 +61,11 @@ for i,e in ipairs(ELEMENTS) do
         elseif #c~=n then errors[#errors+1]='controller '..c[1]..' arity '..#c..' on '..e.name
         elseif type(c[2])~='number' or c[2]<0 or c[2]>=np then
             errors[#errors+1]='controller '..c[1]..' param index '..tostring(c[2])..' out of range ('..np..') on '..e.name end
-        if (c[1]=='move_left_right_using_parameter' or c[1]=='move_up_down_using_parameter') and c[3]~=0.001 then
-            errors[#errors+1]='move multiplier not GetScale() on '..e.name end
+        -- World-fixed movers: mrad of angle (GetScale()); the range bar's
+        -- head-fixed marks: display mrad, scaled with the page (GetScale() x K).
+        local want=e.name:match('^F15HMD_DLZ_') and 0.001*K or 0.001
+        if (c[1]=='move_left_right_using_parameter' or c[1]=='move_up_down_using_parameter') and math.abs(c[3]-want)>1e-12 then
+            errors[#errors+1]='move multiplier '..tostring(c[3])..' not '..want..' on '..e.name end
         if c[1]=='rotate_using_parameter' and c[3]~=1 then errors[#errors+1]='rotate multiplier on '..e.name end
         if c[1]=='text_using_parameter' and not (e.formats and e.formats[c[3]+1]) then errors[#errors+1]='text controller without format on '..e.name end
     end
@@ -75,7 +81,7 @@ for i,e in ipairs(ELEMENTS) do
         if not alignments[e.alignment] then errors[#errors+1]='alignment '..tostring(e.alignment)..' on '..e.name end
         if (e.value==nil)==(e.formats==nil) then errors[#errors+1]='string needs exactly one of value/formats: '..e.name end
         local h=e.stringdefs[1]
-        if not (h>0.007 and h<0.014) then errors[#errors+1]='text height '..h..' (internal units) on '..e.name end
+        if not (h>0.007*K and h<0.014*K) then errors[#errors+1]='text height '..h..' (internal units) on '..e.name end
         for _,s in ipairs({e.value or '',(e.formats or {})[1] or ''}) do
             for ch in s:gmatch('.') do if ch:byte()>126 or ch:byte()<32 then errors[#errors+1]='non-ASCII text on '..e.name end end
         end
@@ -85,7 +91,24 @@ end
 for i=1,math.min(#errors,40) do print('ERROR',errors[i]) end
 check('element tree valid ('..#errors..' problems)',#errors==0)
 check('32 contact slots, 8 shapes each',names['F15HMD_C32'] and names['F15HMD_C32_K4D1'] and names['F15HMD_C1_K1D0'] and not names['F15HMD_C33'])
-check('fixed geometry within 330 mrad of the line of sight (DIAG text at the edge)',max_extent<=330)
+check(string.format('fixed geometry within 330 x %.2f mrad of the line of sight (DIAG text at the edge; %.0f)',K,max_extent),max_extent<=330*K+1e-6)
+-- Size and colour (F-16C green {2,255,20}: lines 385, characters 255).
+do
+    local by={};for _,e in ipairs(ELEMENTS) do by[e.name]=e end
+    local hdg,box=by['F15HMD_HDG'],by['F15HMD_HDG_BOX']
+    local top=-1e9;for _,v in ipairs(box.vertices) do top=math.max(top,v[2]) end
+    check(string.format('size x%.2f: heading digits %.2f mrad (12.5 x K), heading box top %.1f mrad ((118+9.5) x K + half a line)',K,hdg.stringdefs[1]*1000,top),
+        math.abs(hdg.stringdefs[1]-0.0125*K)<1e-9 and math.abs(top-((118+9.5)*K+H.stroke*K/2))<0.01)
+    local c1,f1=by['F15HMD_HDG_BOX'].material.color,hdg.material.color
+    check(string.format('colour: lines %d,%d,%d,%d, characters %d,%d,%d,%d',c1[1],c1[2],c1[3],c1[4],f1[1],f1[2],f1[3],f1[4]),
+        c1[1]==2 and c1[2]==255 and c1[3]==20 and c1[4]==385 and f1[1]==2 and f1[2]==255 and f1[3]==20 and f1[4]==255)
+    local gated=0
+    for _,t in ipairs({'MIN','PI','MAX'}) do
+        local e=by['F15HMD_DLZ_'..t]
+        if e and e.element_params[1]=='F15HMD_DLZ_V'..t and e.controllers[1][1]=='parameter_in_range' then gated=gated+1 end
+    end
+    check('range bar ticks each shown only while on the scale (F15HMD_DLZ_VMIN/VPI/VMAX)',gated==3)
+end
 -- Range bar: inside the data blocks, 34 no-escape pieces gated on RMIN..RTR.
 do
     local by={};for _,e in ipairs(ELEMENTS) do by[e.name]=e end
@@ -97,7 +120,7 @@ do
         if e then
             pieces=pieces+1
             local p,c=e.element_params,e.controllers
-            local y0,y1=e.vertices[1][2],e.vertices[3][2]
+            local y0,y1=e.vertices[1][2]/K,e.vertices[3][2]/K -- gates are in unscaled mrad
             if p[1]=='F15HMD_DLZ_YMIN' and p[2]=='F15HMD_DLZ_YTR' and math.abs(c[1][4]-(y0+0.01))<1e-9 and math.abs(c[2][3]-(y1-0.01))<1e-9 then gated=gated+1 end
         end
     end

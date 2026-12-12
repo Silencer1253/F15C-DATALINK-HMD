@@ -4,7 +4,7 @@ usage: python3 build.py   (needs the "markdown" package: pip install markdown)""
 import hashlib, json, os, shutil, sys, zipfile
 import markdown
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = f"F15C_DL_v{VERSION}_Release"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = f"{HERE}/src"

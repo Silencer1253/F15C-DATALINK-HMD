@@ -20,15 +20,16 @@ DCS World 中 Flaming Cliffs F-15C 的插件：把仿 F-15E 的 SIT（态势）�
 
 **头盔显示器（HMD，版面仿 Modern F-15E 的 A/A 画面）**
 - 目标符号钉在目标的真实方位；当前目标的 TD 框（下方星号=可以发射）和视场外的指向箭头；框住的空速、高度、航向，左下武器/马赫/G，右下距离/时间/靶眼；选 AIM-120 时有 ASE 圈。
-- 导弹射程刻度：最大射程、可能命中射程、不可逃逸区、最小射程、目标距离和接近率，数值取自 FC3 为当前导弹和目标算好的发射区，与 HUD 同源；TWS 连射时跟着 HUD 每发射一枚换到下一个指定目标。
+- 导弹射程刻度：最大射程、可能命中射程、不可逃逸区、最小射程、目标距离和接近率，数值取自 FC3 为当前导弹和目标算好的发射区，目标距离和接近率取自雷达，刻度上限是雷达距离档，和 HUD 一样；TWS 连射时跟着 HUD 每发射一枚换到下一个指定目标。
 - 导弹时间（估算）：发射前显示若此刻发射的飞行时间；发射后每个被攻击目标下方显示我方导弹预计命中前的秒数（AIM-120 主动后加 A）。导出接口拿不到飞行中的导弹，这些时间按发射时刻、目标运动和以 FC3 最大射程校准的导弹模型估算。
 - 透过 HUD 看时数据块自动消隐，低头看座舱仪表时整体消隐。
+- 默认放大 1.3 倍，用 ED 的 F-16C HUD 的绿色和亮度，强光下更容易看清；大小、颜色和亮度都能在 hmd_user.lua 里调。
 
 **安装器**：CMD / PowerShell，一键安装和卸载，带备份和失败回滚；保留 Export.lua 里其他插件的内容和已有键位。键位通过 Quaggles Input Command Injector 加进游戏的控制设置。
 
 ## 下载与安装
 
-在 [Releases](https://github.com/Silencer1253/F15C-DATALINK-HMD/releases) 页下载 `F15C_DL_v1.0.0_Release.zip`，全部解压后运行 `Install.cmd`。从 0.9.x 升级时，先运行新包里的 `Uninstall.cmd`，再运行 `Install.cmd`。
+在 [Releases](https://github.com/Silencer1253/F15C-DATALINK-HMD/releases) 页下载 `F15C_DL_v1.1.0_Release.zip`，全部解压后运行 `Install.cmd`。从旧版本（1.0.0 或 0.9.x）升级时，先运行新包里的 `Uninstall.cmd`，再运行 `Install.cmd`。
 
 安装、键位、对准、页面说明和排错见 [安装使用说明](pkg/安装使用说明.md)（发布包里另有 HTML 和 TXT 版）。英文版说明：[User Guide](pkg/User_Guide.md)。历次改动见 [CHANGELOG.md](CHANGELOG.md)。
 

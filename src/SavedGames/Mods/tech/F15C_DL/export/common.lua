@@ -25,4 +25,25 @@ end
 function C.log(level,message)
     if log and log.write then log.write('F15DL',level or log.INFO,message) end
 end
+-- One level of a table for the log: 'key=value' sorted by key, numbers to 6
+-- significant digits, strings cut to 24 characters, sub-tables as {n}; at
+-- most 'limit' (40) fields.
+function C.fields(t,limit)
+    if type(t)~='table' then return type(t) end
+    local keys={}
+    for k in pairs(t) do keys[#keys+1]=k end
+    table.sort(keys,function(a,b) return tostring(a)<tostring(b) end)
+    local parts={}
+    for i,k in ipairs(keys) do
+        if i>(limit or 40) then parts[#parts+1]='...';break end
+        local v,s=t[k],nil
+        if type(v)=='number' then s=string.format('%.6g',v)
+        elseif type(v)=='string' then s='"'..v:sub(1,24)..'"'
+        elseif type(v)=='boolean' then s=tostring(v)
+        elseif type(v)=='table' then local n=0;for _ in pairs(v) do n=n+1 end;s='{'..n..'}'
+        else s=type(v) end
+        parts[#parts+1]=tostring(k)..'='..s
+    end
+    return table.concat(parts,' ')
+end
 return C

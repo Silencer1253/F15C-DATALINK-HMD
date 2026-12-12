@@ -1,4 +1,4 @@
-# F-15C DL 1.0.0 Installation and User Guide
+# F-15C DL 1.1.0 Installation and User Guide
 
 F-15C DL is a mod for the Flaming Cliffs F-15C in DCS World:
 
@@ -8,21 +8,22 @@ F-15C DL is a mod for the Flaming Cliffs F-15C in DCS World:
 The mod uses only Lua and the standard DCS Export API: no game files are modified, no unsafe API is needed, and it does not cause a red shield in multiplayer. It only draws; the aircraft and its weapons behave exactly as before.
 
 - **Aircraft**: the Flaming Cliffs F-15C (FC3 bundle or bought on its own). Not for the F-15E, and not for other mods that reuse the F-15C cockpit.
-- **Version**: 1.0.0 (2026-11-27). The full change history is in CHANGELOG.md on the project page.
+- **Version**: 1.1.0 (2026-12-12). The full change history is in CHANGELOG.md on the project page.
 - **Project page**: https://github.com/Silencer1253/F15C-DATALINK-HMD
 - **Test status**: this release passed the offline test suite (see PACKAGE_CHECKS.txt in the package), and the SIT page and HMD features have been flight-tested in DCS. If something looks wrong, please report it with your dcs.log (section 9).
 
 ## 1. Installation
 
-1. Right-click the ZIP and choose "Extract All", into a normal folder. Open the extracted `F15C_DL_v1.0.0_Release` folder and check that Install.cmd, Install.ps1, PackageTools.ps1, SavedGames and DCSWorld are side by side. Do not run the CMD from inside an archive program.
+1. Right-click the ZIP and choose "Extract All", into a normal folder. Open the extracted `F15C_DL_v1.1.0_Release` folder and check that Install.cmd, Install.ps1, PackageTools.ps1, SavedGames and DCSWorld are side by side. Do not run the CMD from inside an archive program.
 2. Close DCS and double-click `Install.cmd`.
 3. The installer lists the "DCS user folder" (Saved Games) and "game installation folder" candidates it finds (from the Saved Games location, the DCS registry keys and your Steam libraries). Press Enter for the first entry, type a number for another one, or paste a full path. Section 2 explains the difference between the two folders.
 4. The installer checks the hash of every file in the package, backs up every file it will replace, and only appends the mod's loader to the end of Export.lua. SRS, Tacview and other Export.lua content stays as it is.
 5. If the game folder does not have the Quaggles Input Command Injector yet (the script that adds the key commands), the installer copies the bundled one into the game's Scripts/Hooks. An existing copy is always kept, never updated.
-6. When you see `Installed F-15C DL 1.0.0`, start DCS, bind the keys (section 3) and check the picture position (section 4).
+6. When you see `Installed F-15C DL 1.1.0`, start DCS, bind the keys (section 3) and check the picture position (section 4).
 
-**Upgrading from 0.9.x**: close DCS, run this package's `Uninstall.cmd` to remove the old version, then run `Install.cmd`. (Installing directly stops with "Another packaged version is installed" and changes nothing.) Key bindings, the alignment file and your own *_user.lua files are kept. Also:
+**Upgrading from an earlier version (1.0.0 or 0.9.x)**: close DCS, run this package's `Uninstall.cmd` to remove the old version, then run `Install.cmd`. (Installing directly stops with "Another packaged version is installed" and changes nothing.) Key bindings, the alignment file and your own *_user.lua files are kept. Also:
 
+- From 1.0.0: the HMD is now 1.3 times larger by default, greener and brighter. Sizes you set yourself in hmd_user.lua (stroke, text and so on) are now multiplied by that factor too; write `scale = 1` for the old size (section 7).
 - If you saved an alignment with 0.9.8 or earlier: the default picture size has changed since, so delete `Config/F15C_DL_calibration.lua` and have another look (section 4).
 - From 0.9.4 or earlier: bind the 4 HMD commands (section 3).
 - From 0.9.2 or earlier: the CAL left/right/up/down commands changed, so bind them again; from 0.9.0 also bind THRT and CENTERED/DECENTERED.
@@ -231,6 +232,16 @@ The layout follows the A/A page of the Modern F-15E (WDL) HMD: own radar and dat
 
 **On/off**: on every time you enter the cockpit, with a cross in the middle of the view; toggle it with "F-15C DL HMD: On / off". The HMD and the SIT page share one export channel: without the export running you get the cross and the data blocks but no contact symbols. Nothing is shown in external views.
 
+**Size and colour**: every symbol, character and data block is drawn 1.3 times larger by default, with 1.8 mrad lines; contact symbols still sit on the targets' real directions, only the symbols themselves are larger. The colour is the green of ED's F-16C HUD (RGB 2, 255, 20), at luminosity 385 for lines and 255 for characters. In DCS a luminosity above 255 is brighter, which helps against a bright daytime sky. All of it can be changed in hmd_user.lua (see "Alignment trim" at the end of this section):
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| scale | 1.3 | Overall size factor (0.6-2.5; 1 = the 1.0.0 size) |
+| stroke | 1.8 | Line width, mrad (before scale) |
+| color_r / color_g / color_b | 2 / 255 / 20 | Colour (0-255) |
+| brightness | 385 | Luminosity of lines and symbols (40-600) |
+| text_brightness | 255 | Luminosity of characters (40-600) |
+
 **Data blocks** (green, single colour, in the HUD's style; they move with your head):
 
 - Line-of-sight centre: with an AIM-120 selected, the ASE circle (dashed without a lock, solid with one); otherwise a small cross.
@@ -256,18 +267,18 @@ The layout follows the A/A page of the Modern F-15E (WDL) HMD: own radar and dat
 
 Solid means your own radar sees it too, dashed means only the datalink sees it (as on the SIT page). Range (NM) is to the left of a symbol, altitude (thousands of feet) to the right. At most 32 symbols are drawn, nearest first. While the current target is inside the HUD, the HUD's own TD box shows it and the HMD does not draw a second one (except with the DIAG page on).
 
-**Missile range scale**: with a locked target, and once FC3 has computed a launch zone for the selected missile (that is, when the HUD shows its range scale), a vertical scale appears to the right of the line-of-sight centre. The bottom is zero range and the top is the scale limit (the number on top, in NM; it switches automatically between 5/10/20/40/80/160 so that the maximum range stays on the scale). The value at half scale is marked on the right at the middle:
+**Missile range scale**: with a locked target, and once FC3 has computed a launch zone for the selected missile (that is, when the HUD shows its range scale), a vertical scale appears to the right of the line-of-sight centre, with the same scale and numbers as the HUD's range scale. The bottom is zero range; the top (the number on top, in NM) is the radar's current range setting, as on the HUD, and with an AIM-9 selected a fixed 10 NM, also as on the HUD. The value at half scale is marked on the right at the middle. Marks beyond the top of the scale are not drawn; a target beyond it keeps the caret at the top.
 
 | Mark | Meaning |
 | --- | --- |
-| Longest tick on the right, with its end bent down | Maximum range (RAERO, the farthest the missile can fly aerodynamically) |
-| Medium tick on the right | Range for probable intercept (RPI, the effective maximum launch range allowing for target manoeuvres) |
-| Solid bar on the right | No-escape zone: from minimum range to RTR; the target cannot escape even by turning away |
-| Shortest tick on the right | Minimum range (RMIN) |
-| Caret ">" on the left and the number beside it | Current target range (stays at the top when beyond the scale); the number is the closure rate (knots) |
+| Medium tick on the right | Rpi: maximum range against a non-manoeuvring target holding its speed, with the current steering (the HUD's Rpi bar) |
+| Solid bar on the right, its top | Rtr: maximum range against a target that turns and runs (the HUD's Rtr bar); the bar runs from minimum range up to Rtr, where the target cannot escape even by turning away |
+| Shortest tick on the right | Rmin: minimum range (the HUD's Rmin bar) |
+| Longest tick on the right, with its end bent down | Raero: the farthest the missile can fly aerodynamically. FC3 hands this number out but the HUD does not draw it; the HMD shows it for reference |
+| Caret ">" on the left and the number beside it | Current target range from the radar (stays at the top when beyond the scale); the number is the radar's closure rate (knots) |
 | SHOOT below the scale | The fire control says you can launch (the same source as the HUD's shoot cue); with the TD box in view, a star below the box instead |
 
-These values are not estimated by the mod: they are the launch zone FC3 has computed for the selected missile and the locked target, the same source as the HUD's range scale, and they change in real time with altitude, speed, target aspect and closure.
+None of these values is estimated by the mod: the marks are the launch zone FC3 has computed for the selected missile and the locked target, target range and closure come from the radar's lock data, and the top of the scale is the radar's range setting - all the same sources as the HUD's range scale, changing in real time with altitude, speed, target aspect and closure. For a scale chosen from the maximum range instead (5/10/20/40/80/160 NM, keeping Raero on the scale), write `dlz_scale_mode = 0` in hmd_user.lua.
 
 The range scale is hidden: without a locked target; when FC3 gives no launch zone (with no missile selected the HUD has no range scale either); while you look through the HUD (the HUD has its own range scale, and the HMD data blocks always blank there); while you look down into the cockpit; and when the data has stopped for more than 1 s. You can move it in hmd_user.lua with dlz_x, dlz_y and dlz_height (milliradians).
 
@@ -278,6 +289,7 @@ The range scale is hidden: without a locked target; when FC3 gives no launch zon
 - Before launch: the time line at the lower right shows "nn SEC" (steady), the estimated time of flight if you fired at the current target now; nothing is shown when the target is out of range (no intercept estimated).
 - After launch: under the symbol (or TD box) of every target that one of our missiles is flying at, the estimated seconds to impact, counting down to 0; with an A in front once the AIM-120 is estimated to have gone active (about 10 NM from the target); with several missiles at one target, the earliest. While a missile of ours is flying at the current target, the time line at the lower right shows a flashing "nn SEC", followed by "T nn", the seconds until the AIM-120 goes active.
 - A missile is dropped when its target is shot down (leaves the world list), 2 s after its estimated impact, or after its longest flight time.
+- High and fast, a long shot can take the missile more than two minutes to reach FC3's maximum range. As long as the target is inside Raero the estimate gives a time (up to 240 s), instead of a blank or "--" for a long flight.
 
 These times do not come from FC3: the DCS Export API cannot see missiles in flight, so the mod estimates them from the launch time, the target's live motion and the missile's performance - the missile is modelled as a boost phase followed by drag deceleration toward the predicted intercept point, with the drag of each shot calibrated to the maximum range RAERO that FC3 gives for it. The trend with range therefore matches the launch zone, but the exact seconds will differ from FC3's own M (impact) / T (active) timers on the HUD, and they jump when the target manoeuvres. For every missile, dcs.log gets one line with the estimate at launch and one with what actually happened, e.g. `missile 2 (AIM-120 at 18801153): target left the world list (destroyed?) 38.2 s after launch; estimate at launch 41.0 s`. The moment the target is shot down is the actual time of impact, so sending these lines back helps calibrate the model.
 
@@ -299,7 +311,8 @@ The data sources are the same as for the SIT page (section 8).
 | SIGN / SRC | Bank sign (detected automatically, normally 1); data source: 1 = world, 0 = own radar, 2 = none |
 | ROWS / VIS | Contacts received; contacts drawn in the field of view |
 | READ / W / MISS | How the cockpit reads the pose: 1 = following a kept-open file, 2 = reopening each time; how the export writes it: 3 = continuous stream, 2 = reopening each time; missed reads while following (after 3 it switches to reopening) |
-| DLZ | Raw launch zone (NM): maximum range, probable-intercept range, no-escape range, minimum range; -1 without data |
+| DLZ | Raw launch zone (NM): Raero, Rpi, Rtr, Rmin; -1 without data |
+| SCALE / SRC | Top of the range scale (NM); source: 1 = the radar's range setting (as the HUD), 2 = AIM-9 fixed 10 NM, 0 = automatic |
 
 **Alignment trim** (rarely needed): if all contact symbols sit off the real targets by the same amount, create `DCS user folder/Mods/tech/F15C_DL/hmd_user.lua`:
 
@@ -307,7 +320,7 @@ The data sources are the same as for the SIT page (section 8).
 return {bias_x = 0, bias_y = -3}   -- milliradians, positive = right/up; 1 degree is about 17.5
 ```
 
-You can also change contact_fov (radius of the field in which contacts are shown, degrees, 15 by default), cockpit_blank (0 = do not blank while looking down into the cockpit) and more; the fields are listed in Cockpit/Scripts/hmd_config.lua. The file is read as data only - code in it is not run. Changes take effect the next time you enter the cockpit, and the file is kept when you uninstall.
+The same file takes the size and colour (see the table at the start of this section), e.g. `return {scale = 1.5, brightness = 450}`, and also contact_fov (radius of the field in which contacts are shown, degrees, 15 by default), cockpit_blank (0 = do not blank while looking down into the cockpit), dlz_scale_mode and more; the fields are listed in Cockpit/Scripts/hmd_config.lua. The file is read as data only - code in it is not run - and values outside their range are limited to it. Changes take effect the next time you enter the cockpit, and the file is kept when you uninstall.
 
 **Not possible**:
 
@@ -371,7 +384,7 @@ If you get "Install.ps1 does not exist", or the path contains AppData/Local/Temp
 2. Lock a target and check the cyan line, the top-left bearing/range and the type at the bottom right; drop countermeasures and watch C/F count down; fire a missile and watch A/M/S count down.
 3. Place a hostile SA-6 or SA-11 site and check the ring's position and colour; it should turn magenta when you fly into it, and disappear and come back when you press THRT.
 4. HMD: symbols stay on the targets as you turn your head, the TD box sits on the locked target, and an arrow appears when it is out of view; after a pause, or when you come back from an external view, the symbols should return within about 0.3 s. If all symbols sit off the targets, note the direction and roughly how far, and correct it with the bias in hmd_user.lua (section 7), or report it.
-5. Range scale: with a target locked and a missile selected, the marks on the HMD scale should match the HUD's range scale (open the HMD DIAG page to compare the raw values in the DLZ row).
+5. Range scale: with a target locked and a missile selected, the HMD scale should match the HUD's range scale: the same top of the scale, and the Rpi, Rtr and Rmin marks and the target range at the same places (open the HMD DIAG page to compare the raw values in the DLZ and SCALE rows).
 6. TWS volley: check that the HMD's TD box and range scale step to the next target together with the HUD. Missile times: before a launch, note FC3's M time under the VSD and compare it with SEC at the lower right of the HMD.
 
 **Common problems**:
@@ -379,7 +392,7 @@ If you get "Install.ps1 does not exist", or the path contains AppData/Local/Temp
 - **No F-15C DL categories in the controls**: make sure the F-15C is selected and that Quaggles is in the game installation folder's Scripts/Hooks (dcs.log should contain `Quaggles.InputCommandInjector ... Successfully injected function wrapper`). Then compare, using the table in section 2, the actual path of the F-15C input files in your game with the paths under InputCommands - no extra and no missing folder level. If they still do not match, set verboseLogging to true in InputCommands/settings.lua, restart DCS and search dcs.log for `Translated path`: that is the path Quaggles actually looks for.
 - **The page shows but has no data** (NO DL, EXPORT 0 on the DIAG page, or AGE counting up): check the F15DL block at the end of DCS user folder/Scripts/Export.lua, and check in a mission that Logs/F15DL_data_v2.txt is being updated. If another export script earlier in Export.lua fails, dcs.log shows `an earlier Export.lua hook failed`, and this mod carries on regardless.
 - **No bullseye symbol or readouts**: make sure F15DL_bullseye.lua is in DCS user folder/Scripts/Hooks; dcs.log should contain `bullseye hook loaded` and, about 15 s after the mission starts, `bullseye written`, and Logs should contain F15DL_bullseye_v1.txt. Nothing is shown if the mission sets no bullseye for your coalition.
-- **No picture at all**: search dcs.log for F15DL. You should see `F-15C DL export hook installed v1.0.0`, `device initialized v1.0.0` and `MPCD overlay v1.0.0 built`, and for the HMD `HMD page v1.0.0 built` and `HMD: device initialized v1.0.0`. If a line is missing, check that the matching files are in the right place.
+- **No picture at all**: search dcs.log for F15DL. You should see `F-15C DL export hook installed v1.1.0`, `device initialized v1.1.0` and `MPCD overlay v1.1.0 built`, and for the HMD `HMD page v1.1.0 built` (followed by the size factor and the colour) and `HMD: device initialized v1.1.0`. If a line is missing, check that the matching files are in the right place.
 - **The HMD shows the cross and data blocks but no contact symbols**: look at the `HMD pose` and `HMD: perf` lines in dcs.log (poses per second, state, read mode) and send them with your report.
 - **Stutters or disconnects on a multiplayer server**: check the perf lines in dcs.log first (section 8). If export uses far more than a few tens of ms per second, or scan max is large, raise the read interval or turn world reads off with export_user.lua. If the numbers look normal and it still stutters, the cause is most likely another mod, the network or the server; uninstall this mod once to compare.
 - **Wrong scan-limit direction, radar mode, or radar cursor position on the SIT**: Logs/F15DL_radar_trace.tsv (one line per cursor move, at most 600 per flight) and Logs/F15DL_modes_seen.txt record the raw values, and the dcs.log lines containing `radar cursor` record the cursor range decision. Please include them in your report.
@@ -395,10 +408,13 @@ If you get "Install.ps1 does not exist", or the path contains AppData/Local/Temp
 | `HMD pose: N records in 60 s (...), X ms per second` | Once a minute: N should be close to frame rate x 60; X is the cost of writing the pose |
 | `HMD: perf: ... pose N per second (...)` | Once a minute: the HMD cockpit device's cost, poses received per second and the read mode |
 | `HMD: pose file: the kept-open read handle missed records` or `following the record stream given up` | The cockpit's kept-open read handle does not see new data, so it switched to reopening by itself; the display is not affected. Please send these lines |
-| `launch zone data present: RAERO ... RPI ... RTR ... RMIN ... m` | FC3's launch zone (the range scale's data) received for the first time |
+| `launch zone data present: RAERO ... RPI ... RTR ... RMIN ... m, radar range ... m` | FC3's launch zone (the range scale's data) and the radar's range setting, received for the first time |
+| `launch zone fields: ...` | Logged once at the same time: every field of FC3's launch zone, the lock record and the sight table, to find out whether FC3 hands out other numbers too (the HUD's time to intercept, for one); please send it if you see it |
 | `launch zone: a target has been locked for 10 s without DLZ data in its record` | Still no launch zone 10 s after a lock, so the range scale cannot appear; please send this line |
 | `HMD: range bar: shown` / `HMD: range bar: hidden: ...` | The range scale appeared or was hidden, followed by the reason, e.g. no locked target, no launch zone (locked, but FC3 gave no zone), no status data (export data interrupted) |
 | `HMD: range bar, last 60 s: ...` | Once a minute: time spent in each range-scale state |
+| `HMD: range bar scale: N NM (...)` | When the source of the scale's top changes: the radar's range setting (as the HUD), AIM-9 fixed 10 NM, or automatic |
+| `HMD: range bar data: own ... ft Mach ...; target ... NM closing ... kt; RAERO ... RPI ... RTR ... RMIN ... NM; scale ... NM (...); shoot ...` | Every 10 s while the range scale shows: own altitude and Mach, target range and closure, the four ranges, the scale and the shoot cue. If the range scale seems to disagree with the HUD, send these lines with a HUD screenshot from that moment |
 | `locks: TWS, N records, primary #1 (...): ...` | Several targets designated in TWS: FC3's target list and the primary target the mod chose |
 | `weapon: CurrentStation ...` | The selected station changed |
 | `launch: AIM-120 at ... estimated time of flight ... ; HUD target now #n` | One line per launch: the estimated time of flight, and which target the mod stepped to with the HUD |

@@ -110,7 +110,13 @@ function LoGetLockedTargetInformation()
     return {primary,{target=record(302,2+32),DLZ={}}}
 end
 local sight_base=LoGetSightingSystemInfo
-function LoGetSightingSystemInfo() local s=sight_base();s.LaunchAuthorized=W.shoot;return s end
+-- W.radar_nm: the radar's range setting (nil: the scenario's 40 NM, false: none).
+function LoGetSightingSystemInfo()
+    local s=sight_base();s.LaunchAuthorized=W.shoot
+    if W.radar_nm==false then s.scale=nil
+    elseif W.radar_nm then s.scale={distance=W.radar_nm*NM,azimuth=type(s.scale)=='table' and s.scale.azimuth or math.rad(60)} end
+    return s
+end
 local payload_base=LoGetPayloadInfo
 -- W.fired AIM-120 launched from stations 3, 4, ... (their counts at 0).
 function LoGetPayloadInfo()
@@ -495,23 +501,43 @@ do
     W.station=3;W.dlz={RAERO=74000,RPI=61000,RTR=27000,RMIN=900};W.shoot=true
     frames(70)
     local r=dist301()
-    check(string.format('range bar: AIM-120, 301 locked with a launch zone: shown, scale 80 NM (1.15 x 40 NM RAERO), target %.1f NM',r/1852),
-        P('BLK')==1 and P('DLZ_V')==1 and P('DLZ_S')==80)
-    check(string.format('range bar: RMIN %.1f / RTR %.1f / RPI %.1f / RAERO %.1f mrad up the 85 mrad scale',P('DLZ_YMIN'),P('DLZ_YTR'),P('DLZ_YPI'),P('DLZ_YMAX')),
-        P('DLZ_YMIN')==y(900,80) and P('DLZ_YTR')==y(27000,80) and P('DLZ_YPI')==y(61000,80) and P('DLZ_YMAX')==y(74000,80) and P('DLZ_X0')==0)
-    check(string.format('range bar: target caret at %.1f mrad (%.1f NM)',P('DLZ_YTGT'),r/1852),math.abs(P('DLZ_YTGT')-y(r,80))<=0.15)
+    local function marks() return P('DLZ_VMIN'),P('DLZ_VPI'),P('DLZ_VMAX') end
+    -- As the HUD: the scale's top is the radar's range setting (40 NM here).
+    check(string.format('range bar: AIM-120, 301 locked with a launch zone: shown, scale 40 NM = the radar range, as the HUD (target %.1f NM)',r/1852),
+        P('BLK')==1 and P('DLZ_V')==1 and P('DLZ_S')==40 and P('DLZ_MID')==20)
+    check(string.format('range bar: RMIN %.1f / RTR %.1f / RPI %.1f / RAERO %.1f mrad up the 110 mrad scale (before size), all three ticks on the scale',P('DLZ_YMIN'),P('DLZ_YTR'),P('DLZ_YPI'),P('DLZ_YMAX')),
+        P('DLZ_YMIN')==y(900,40) and P('DLZ_YTR')==y(27000,40) and P('DLZ_YPI')==y(61000,40) and P('DLZ_YMAX')==y(74000,40) and P('DLZ_X0')==0
+        and select(1,marks())==1 and select(2,marks())==1 and select(3,marks())==1)
+    check(string.format('range bar: target caret at %.1f mrad (%.1f NM)',P('DLZ_YTGT'),r/1852),math.abs(P('DLZ_YTGT')-y(r,40))<=0.15)
     check('range bar: SHOOT while the sight authorises a launch',P('DLZ_SHOOT')==1)
+    check('range bar scale source logged',logged("range bar scale: 40 NM (the radar's range setting, as the HUD)"))
     save('DLZ')
     W.shoot=false;frames(30)
     check('range bar: no SHOOT without launch authorisation',P('DLZ_SHOOT')==0 and P('DLZ_V')==1)
-    -- Scale steps up at once, steps down only with 5 % to spare.
-    W.dlz={RAERO=16300,RPI=15000,RTR=6000,RMIN=900};frames(30) -- 1.15 x 8.8 NM = 10.1 NM
+    -- Radar on 20 NM: RPI 32.9 and RAERO 40 NM are off the scale, not drawn;
+    -- RMIN and the no-escape bar stay; the target (34 NM) sits at the top.
+    W.radar_nm=20;frames(30)
+    local vmin,vpi,vmax=marks()
+    check(string.format('radar 20 NM: scale 20, RPI and RAERO beyond it hidden (%d %d %d), RTR %.1f mrad, target pinned at the top',vmin,vpi,vmax,P('DLZ_YTR')),
+        P('DLZ_S')==20 and vmin==1 and vpi==0 and vmax==0 and P('DLZ_YTR')==y(27000,20) and P('DLZ_YTGT')==DH)
+    W.radar_nm=80;frames(30)
+    check('radar 80 NM: scale 80, all ticks back',P('DLZ_S')==80 and P('DLZ_VPI')==1 and P('DLZ_VMAX')==1 and P('DLZ_YMAX')==y(74000,80))
+    -- AIM-9 selected: the HUD's fixed 10 NM scale.
+    W.radar_nm=nil;W.station=1;W.dlz={RAERO=14000,RPI=11000,RTR=5000,RMIN=600};frames(70)
+    check(string.format('AIM-9 selected: scale 10 NM as the HUD (%g), RAERO %.1f mrad',P('DLZ_S'),P('DLZ_YMAX')),P('WSEL')==1 and P('DLZ_S')==10 and P('DLZ_YMAX')==y(14000,10) and P('DLZ_VMAX')==1)
+    W.station=3
+    -- No radar range in the sight data: automatic scale, 1.15 x RAERO; it
+    -- steps up at once and down only with 5 % to spare.
+    W.radar_nm=false
+    W.dlz={RAERO=16300,RPI=15000,RTR=6000,RMIN=900};frames(70) -- 1.15 x 8.8 NM = 10.1 NM
     local up=P('DLZ_S')
     W.dlz={RAERO=16000,RPI=15000,RTR=6000,RMIN=900};frames(30) -- 9.94 NM: still above 9.5
     local held=P('DLZ_S')
     W.dlz={RAERO=15200,RPI=14000,RTR=6000,RMIN=900};frames(30) -- 9.44 NM
-    check(string.format('range bar scale 20 -> holds 20 at 9.9 NM -> 10 at 9.4 NM (%g, %g, %g)',up,held,P('DLZ_S')),up==20 and held==20 and P('DLZ_S')==10)
+    check(string.format('no radar range: automatic scale 20 -> holds 20 at 9.9 NM -> 10 at 9.4 NM (%g, %g, %g)',up,held,P('DLZ_S')),up==20 and held==20 and P('DLZ_S')==10)
     check('range bar: target beyond the scale pinned at the top',P('DLZ_YTGT')==DH)
+    check('automatic scale logged',logged('range bar scale: 10 NM (automatic, 1.15 x RAERO)') or logged('range bar scale: 20 NM (automatic, 1.15 x RAERO)'))
+    W.radar_nm=nil
     W.dlz=nil;frames(30)
     check('range bar: no launch zone in the record -> hidden',P('DLZ_V')==0 and P('TGT')==1)
     check('range bar: hidden reason logged (no launch zone)',logged('range bar: hidden: no launch zone'))
@@ -524,11 +550,13 @@ do
     W.locks='fc3';frames(70)
     local d301=record(301,32).distance
     check(string.format('FC3 TWS, 3 designated targets (same flags 0x08): primary = the first (301, %.1f NM), its zone on the bar',P('TRNG')),
-        P('TGT')==1 and math.abs(P('TRNG')-d301/1852)<0.06 and P('DLZ_V')==1 and P('DLZ_YMAX')==y(74000,80))
+        P('TGT')==1 and math.abs(P('TRNG')-d301/1852)<0.06 and P('DLZ_V')==1 and P('DLZ_YMAX')==y(74000,40))
     check('FC3 TWS: lock list and the choice logged',logged('locks: TWS, 3 records, primary #1 (first): #1 id 301 flags 8 zone 40.0/32.9 NM'))
     W.locks='tws';frames(70)
     key('diag');frames(30)
-    check('DIAG: raw launch zone in NM (40.0 32.9 14.6 0.5)',P('D_DZA')==40 and P('D_DZP')==32.9 and P('D_DZT')==14.6 and P('D_DZM')==0.5)
+    check('DIAG: raw launch zone in NM (40.0 32.9 14.6 0.5), scale 40 from the radar (source 1)',P('D_DZA')==40 and P('D_DZP')==32.9 and P('D_DZT')==14.6 and P('D_DZM')==0.5
+        and P('D_DZS')==40 and P('D_DZW')==1)
+    check('range bar raw numbers logged with own altitude and Mach',logged('range bar data: own 25000 ft Mach 0.87; target'))
     key('diag');frames(2)
     W.head_yaw,W.head_pitch=0,0;W.heading=45*RAD;frames(15)
     check('range bar inside the data blocks: blanked while looking through the HUD',P('BLK')==0)

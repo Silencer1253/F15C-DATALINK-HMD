@@ -49,6 +49,7 @@ local dlz_mid=P("DLZ_MID")
 -- Missile range bar (launch zone).
 local dlz_v,dlz_s,dlz_x0,dlz_shoot=P("DLZ_V"),P("DLZ_S"),P("DLZ_X0"),P("DLZ_SHOOT")
 local dlz_ymin,dlz_ytr,dlz_ypi,dlz_ymax,dlz_ytgt=P("DLZ_YMIN"),P("DLZ_YTR"),P("DLZ_YPI"),P("DLZ_YMAX"),P("DLZ_YTGT")
+local dlz_vmin,dlz_vpi,dlz_vmax=P("DLZ_VMIN"),P("DLZ_VPI"),P("DLZ_VMAX")
 local note,note_v=P("NOTE"),P("NOTEV")
 local slot={}
 for i=1,SLOTS do
@@ -61,7 +62,7 @@ local loc_v,loc_rot,loc_deg=P("LOC_V"),P("LOC_ROT"),P("LOC_DEG")
 local bs_v,bs_x,bs_y=P("BS_V"),P("BS_X"),P("BS_Y")
 local diag=P("DIAG")
 local D={}
-for _,k in ipairs({"POSE","AGE","RATE","HY","HP","SVC","SY","SP","SIGN","ROWS","VIS","SRC","READ","WM","MISS","DZA","DZP","DZT","DZM"}) do D[k]=P("D_"..k) end
+for _,k in ipairs({"POSE","AGE","RATE","HY","HP","SVC","SY","SP","SIGN","ROWS","VIS","SRC","READ","WM","MISS","DZA","DZP","DZT","DZM","DZS","DZW"}) do D[k]=P("D_"..k) end
 
 -- State.
 local counter=0
@@ -287,14 +288,16 @@ local function parse_status(body)
     local b={};line=body:match("BR1 ([^\n]+)")
     if line then for x in line:gmatch("%S+") do b[#b+1]=tonumber(x) end end
     status.bul=(b[5]==1 and b[6] and b[7]) and {b[6],b[7]} or nil
-    -- DLZ1 time valid raero rpi rtr rmin shoot (metres)
-    local z={};line=body:match("DLZ1 ([^\n]+)")
+    -- DLZ2 time valid raero rpi rtr rmin shoot scale (metres; scale = the
+    -- radar's range setting, 0 unknown)
+    local z={};line=body:match("DLZ2 ([^\n]+)")
     if line then for x in line:gmatch("%S+") do z[#z+1]=tonumber(x) end end
-    local ok=#z==7 and z[2]==1
+    local ok=#z==8 and z[2]==1
     if ok then for i=3,6 do if not z[i] or z[i]~=z[i] or z[i]<0 or z[i]>1e6 then ok=false end end end
     if ok and z[3]<=0 then ok=false end
     status.dlz=ok and {raero=z[3],rpi=z[4],rtr=z[5],rmin=z[6]} or nil
-    status.shoot=(#z==7 and z[7]==1) and 1 or 0
+    status.shoot=(#z==8 and z[7]==1) and 1 or 0
+    status.radar_scale=(#z==8 and z[8] and z[8]==z[8] and z[8]>=1852 and z[8]<1e6) and z[8] or nil
 end
 
 -- Geometry helpers (world frame vectors as 3 numbers).
@@ -420,18 +423,39 @@ local function project(age)
     else bs_v:set(0) end
 end
 
--- Range bar scale: the smallest of 5/10/20/40/80/160 NM that holds 1.15 x
--- RAERO; it only steps down once the next smaller one holds it with 5 % to
--- spare, so it does not flicker at a boundary.
+-- Range bar scale, as on FC3's HUD: the top is the radar's range setting
+-- (LoGetSightingSystemInfo().scale.distance; the HUD's AIM-7/AIM-120 scale
+-- "corresponds to the radar's current range setting"), 10 NM with an AIM-9
+-- selected (the HUD's AIM-9 scale). Without the radar's setting, or with
+-- dlz_scale_mode = 0: the smallest of 5/10/20/40/80/160 NM that holds 1.15 x
+-- RAERO, stepping down only once the next smaller one holds it with 5 % to
+-- spare, so it does not flicker at a boundary. A mark beyond the top is not
+-- drawn; the target caret stops at the top.
 -- Shown whenever FC3 hands out a launch zone for the primary target: it
 -- computes one only for the selected missile, as on the HUD, so the selected
 -- station (LoGetPayloadInfo) is not needed for it.
 -- Why it is not shown, logged on change (not the HUD blanking, which follows
--- every head movement; at most 120 lines) and summed per minute.
+-- every head movement; at most 120 lines) and summed per minute; while
+-- shown, the raw numbers every 10 s (at most 120 lines) to compare with the
+-- HUD in flight.
 local DLZ_SCALES={5,10,20,40,80,160}
-local dlz_scale=nil
+local SCALE_SRC={auto=0,radar=1,["AIM-9"]=2}
+local dlz_scale,dlz_auto,dlz_src=nil,nil,nil
 local dlz_why,dlz_lines,dlz_next=nil,0,-1
+local dlz_data_lines,dlz_data_next=0,-1
 local dlz_time={}
+local function dlz_pick(z)
+    local sel=status.wvalid==1 and status.sel or 0
+    if H.dlz_scale_mode==1 then
+        if sel==1 then return 10,"AIM-9" end
+        if status.radar_scale then return math.max(1,math.floor(status.radar_scale/1852+0.5)),"radar" end
+    end
+    local need=1.15*z.raero/1852
+    local pick=DLZ_SCALES[#DLZ_SCALES]
+    for _,v in ipairs(DLZ_SCALES) do if v>=need then pick=v;break end end
+    if not dlz_auto or pick>dlz_auto or need<=dlz_auto/2*0.95 then dlz_auto=pick end
+    return dlz_auto,"auto"
+end
 local DLZ_ORDER={"shown","through the HUD","looking into the cockpit","no locked target","no launch zone","no target range","no status data","HMD off"}
 local function dlz_reason()
     if not hmd_on then return "HMD off" end
@@ -450,12 +474,23 @@ local function dlz_note(why)
     if why~=dlz_why and dlz_lines<120 and counter>=dlz_next then
         dlz_lines,dlz_next=dlz_lines+1,counter+50
         local z=status.dlz
-        record(string.format("range bar: %s (target %s, range %.1f NM, zone %s, selected %d, radar mode %d)",
+        record(string.format("range bar: %s (target %s, range %.1f NM, zone %s, selected %d, radar mode %d, radar range %s)",
             why=="shown" and "shown" or "hidden: "..why,status.tgt==1 and "locked" or "none",status.range>=0 and status.range/1852 or -1,
             z and string.format("%.1f/%.1f/%.1f/%.1f NM",z.raero/1852,z.rpi/1852,z.rtr/1852,z.rmin/1852) or "-",
-            status.wvalid==1 and status.sel or -1,status.rmode or -1))
+            status.wvalid==1 and status.sel or -1,status.rmode or -1,
+            status.radar_scale and string.format("%.0f NM",status.radar_scale/1852) or "unknown"))
         dlz_why=why
     end
+end
+-- Raw numbers every 10 s while shown: own altitude and Mach, the target,
+-- FC3's zone and the scale in use.
+local function dlz_data(z,scale)
+    if dlz_data_lines>=120 or counter<dlz_data_next then return end
+    dlz_data_lines,dlz_data_next=dlz_data_lines+1,counter+1000
+    local alt,m=read("getBarometricAltitude"),read("getMachNumber")
+    record(string.format("range bar data: own %.0f ft Mach %.2f; target %.1f NM closing %.0f kt; RAERO %.1f RPI %.1f RTR %.1f RMIN %.1f NM; scale %d NM (%s); shoot %d",
+        alt and alt*3.28084 or -1,m or -1,status.range/1852,status.closure>-99000 and status.closure*1.943844 or 0,
+        z.raero/1852,z.rpi/1852,z.rtr/1852,z.rmin/1852,scale,dlz_src or "?",status.shoot or 0))
 end
 local function dlz_summary()
     local parts={}
@@ -470,17 +505,23 @@ local function dlz_update()
     local why=dlz_reason()
     dlz_note(why)
     if why~="shown" then dlz_v:set(0);return end
-    local need=1.15*z.raero/1852
-    local pick=DLZ_SCALES[#DLZ_SCALES]
-    for _,v in ipairs(DLZ_SCALES) do if v>=need then pick=v;break end end
-    if not dlz_scale or pick>dlz_scale or need<=dlz_scale/2*0.95 then dlz_scale=pick end
-    local S=dlz_scale*1852
+    local scale,src=dlz_pick(z)
+    if src~=dlz_src and dlz_lines<120 then
+        dlz_lines=dlz_lines+1
+        record(string.format("range bar scale: %d NM (%s)",scale,src=="radar" and "the radar's range setting, as the HUD" or
+            (src=="AIM-9" and "AIM-9 selected, as the HUD" or "automatic, 1.15 x RAERO")))
+    end
+    dlz_scale,dlz_src=scale,src
+    local S=scale*1852
     local function y(r) return math.floor(math.max(0,math.min(1,r/S))*H.dlz_height*10+0.5)/10 end
-    dlz_s:set(dlz_scale);dlz_mid:set(dlz_scale/2)
+    local function on_scale(r) return r<=S*1.001 and 1 or 0 end
+    dlz_s:set(scale);dlz_mid:set(scale/2)
     dlz_ymin:set(y(z.rmin));dlz_ytr:set(y(math.max(z.rmin,z.rtr)));dlz_ypi:set(y(z.rpi));dlz_ymax:set(y(z.raero))
+    dlz_vmin:set(on_scale(z.rmin));dlz_vpi:set(on_scale(z.rpi));dlz_vmax:set(on_scale(z.raero))
     dlz_ytgt:set(y(status.range))
     dlz_shoot:set(status.shoot)
     dlz_v:set(1)
+    dlz_data(z,scale)
 end
 
 local function blocks_update()
@@ -544,11 +585,11 @@ function post_initialize()
     for _,c in pairs(CMD) do dev:listen_command(c) end
     dev:listen_command(SVC_H);dev:listen_command(SVC_V)
     world:set(0);blocks:set(1);cockpit:set(0);note:set(0);clear_world()
-    dlz_v:set(0);dlz_x0:set(0);dlz_scale=nil;status.dlz=nil;status.shoot=0
+    dlz_v:set(0);dlz_x0:set(0);dlz_scale,dlz_auto,dlz_src=nil,nil,nil;status.dlz=nil;status.shoot=0;status.radar_scale=nil
     gmax=nil;status.ctgo,status.pre,status.ctta=-1,-1,-1;tofm:set(0);ase:set(0);cross_p:set(1);alt_s:set(0);alt_low:set(0)
     refresh_switches()
-    record(string.format("device initialized v%s; device=111 commands=32440-32443; fov %g deg, range %d NM%s",
-        H.version,H.contact_fov,H.ranges[range_index],
+    record(string.format("device initialized v%s; device=111 commands=32440-32443; fov %g deg, range %d NM, size x%.2f, range bar scale %s%s",
+        H.version,H.contact_fov,H.ranges[range_index],H.scale,H.dlz_scale_mode==1 and "radar" or "automatic",
         #H.user_fields>0 and ("; hmd_user.lua: "..table.concat(H.user_fields,",")) or ""))
 end
 
@@ -620,6 +661,7 @@ function update()
         local z=status.dlz
         local function nm(v) return z and math.floor(v/1852*10+0.5)/10 or -1 end
         D.DZA:set(nm(z and z.raero));D.DZP:set(nm(z and z.rpi));D.DZT:set(nm(z and z.rtr));D.DZM:set(nm(z and z.rmin))
+        D.DZS:set(z and dlz_scale or -1);D.DZW:set(z and dlz_src and SCALE_SRC[dlz_src] or -1)
     end
     local spent=(clock()-c0)*1000
     perf_t,perf_n=perf_t+spent,perf_n+1

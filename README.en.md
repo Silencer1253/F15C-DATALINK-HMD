@@ -20,15 +20,16 @@ Both pictures are renders from the offline simulator (the bezel is illustrative)
 
 **Helmet display (HMD, after the Modern F-15E A/A page)**
 - Contact symbols fixed on the targets' real directions; TD box on the current target (a star below it = shoot cue) and a locator arrow when it is out of view; boxed airspeed, altitude and heading, weapon/Mach/G at the lower left, range/time/bullseye at the lower right; ASE circle with an AIM-120 selected.
-- Missile range scale: maximum range, probable-intercept range, no-escape zone, minimum range, target range and closure, taken from the launch zone FC3 computes for the selected missile and target - the same numbers as the HUD. In a TWS volley it steps to the next designated target with the HUD after each launch.
+- Missile range scale: maximum range, probable-intercept range, no-escape zone, minimum range, target range and closure, taken from the launch zone FC3 computes for the selected missile and target, with target range and closure from the radar and the radar's range setting as the top of the scale - the same as the HUD. In a TWS volley it steps to the next designated target with the HUD after each launch.
 - Missile times (estimates): before launch, the time of flight if fired now; after launch, the estimated seconds to impact under each target engaged (A once the AIM-120 is active). The Export API cannot see missiles in flight, so these come from the launch time, the target's motion and a missile model calibrated to FC3's maximum range.
 - Data blocks blank while you look through the HUD; the whole HMD blanks while you look down at the instruments.
+- 1.3 times larger by default, in the green and brightness of ED's F-16C HUD for daylight; size, colour and brightness can be set in hmd_user.lua.
 
 **Installer**: CMD / PowerShell, one-click install and uninstall with backups and rollback on failure; other mods' Export.lua content and your existing bindings are kept. The key commands are added to the game's controls through the Quaggles Input Command Injector.
 
 ## Download and install
 
-Download `F15C_DL_v1.0.0_Release.zip` from the [Releases](https://github.com/Silencer1253/F15C-DATALINK-HMD/releases) page, extract the whole zip and run `Install.cmd`. Upgrading from 0.9.x: run the new package's `Uninstall.cmd` first, then `Install.cmd`.
+Download `F15C_DL_v1.1.0_Release.zip` from the [Releases](https://github.com/Silencer1253/F15C-DATALINK-HMD/releases) page, extract the whole zip and run `Install.cmd`. Upgrading from an earlier version (1.0.0 or 0.9.x): run the new package's `Uninstall.cmd` first, then `Install.cmd`.
 
 Installation, key bindings, alignment, reading the pages and troubleshooting are in the [User Guide](pkg/User_Guide.md) (the release package also has it as HTML and TXT). Chinese guide: [安装使用说明](pkg/安装使用说明.md). Change history: [CHANGELOG.md](CHANGELOG.md).
 

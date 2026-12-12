@@ -65,6 +65,15 @@ local function model(fam,v0,h,raero,vc)
         m.from_raero=c~=nil
     end
     m.c=c or P.c0*rho(h)
+    -- FC3 says RAERO is within reach, so a shot inside it is never given up
+    -- for the fixed flight-time cap: long shots high and fast take this model
+    -- longer than tmax to reach RAERO (75 NM at 45,000 ft and Mach 1.6: no
+    -- time from 63 NM on with 120 s). The cap becomes the flight to RAERO
+    -- plus 3 s (about 1 NM past it), at most 240 s.
+    if m.from_raero then
+        local t_end=m.tb+(1/vend-1/m.vb)/m.c
+        m.tmax=math.min(240,math.max(P.tmax,t_end+3))
+    end
     return m
 end
 M.model=model

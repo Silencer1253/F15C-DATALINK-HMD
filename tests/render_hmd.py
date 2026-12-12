@@ -2,10 +2,14 @@
 seen on a monitor: 1600x1000 view, 80 degree horizontal field of view, mrad on
 the gnomonic plane (x = 1000 tan). Grey dots: where the aircraft really are
 (truth file from sim_hmd.lua), to show that the symbols sit on them.
+The symbology is added to the sky, as DCS draws additive elements (light on
+the scene, never darker); luminosity above 255 cannot show on a normal
+image and is drawn as 255. HMD_BG=day: a bright daytime sky with haze.
 
 usage: python3 -I render_hmd.py hmd_elements.json params.json truth.json out.png "title"
 """
-import json, math, sys
+import json, math, os, sys
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
@@ -25,13 +29,21 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
         children.setdefault(e.get("parent_element"), []).append(e)
     w, h = W * SS, H * SS
     f_px = (w / 2) / math.tan(math.radians(FOV / 2))
-    img = Image.new("RGB", (w, h))
-    px = img.load()
-    top, bottom = (28, 52, 92), (120, 150, 185)
-    draw = ImageDraw.Draw(img, "RGBA")
+    sky = Image.new("RGB", (w, h))
+    if os.environ.get("HMD_BG") == "day":
+        stops = [(0.0, (96, 150, 214)), (0.55, (168, 198, 232)), (0.72, (224, 232, 240)), (1.0, (200, 206, 196))]
+    else:
+        stops = [(0.0, (28, 52, 92)), (1.0, (120, 150, 185))]
+    sd = ImageDraw.Draw(sky)
     for y in range(h):
         t = y / (h - 1)
-        draw.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
+        for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+            if t0 <= t <= t1:
+                k = (t - t0) / (t1 - t0)
+                sd.line([(0, y), (w, y)], fill=tuple(int(c0[i] + (c1[i] - c0[i]) * k) for i in range(3)))
+                break
+    img = Image.new("RGB", (w, h))  # the symbology's light, added to the sky at the end
+    draw = ImageDraw.Draw(img, "RGBA")
     cx, cy = w / 2, h / 2
 
     def to_px(x, y):  # mrad -> pixels
@@ -44,12 +56,6 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
         if size not in fonts:
             fonts[size] = ImageFont.truetype(FONT, size)
         return fonts[size]
-
-    for t in truth:
-        x, y = to_px(t["x"], t["y"])
-        r = 3 * SS
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=(235, 235, 235, 230))
-        draw.text((x + 6 * SS, y + 4 * SS), "%s %d" % (t["name"], t["id"]), font=font(11 * SS), fill=(230, 230, 230, 170))
 
     def pval(e, i):
         v = params.get(e["element_params"][i], 0)
@@ -86,6 +92,9 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
             return (N[0] * x + N[1] * y + N[4], N[2] * x + N[3] * y + N[5])
 
         col = e.get("color")
+        if col:  # light emitted: rgb x luminosity (at most 255 on an image)
+            k = min(col[3], 255) / 255.0
+            col = (int(col[0] * k), int(col[1] * k), int(col[2] * k), 255)
         if e["kind"] == "ceMeshPoly":
             verts = [to_px(*apply(v[0], v[1])) for v in e["vertices"]]
             idx = e["indices"]
@@ -113,6 +122,14 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
 
     for root in children.get(None, []):
         visit(root, (1, 0, 0, 1, 0, 0))
+    light = np.asarray(img, dtype=np.uint16)
+    img = Image.fromarray(np.minimum(np.asarray(sky, dtype=np.uint16) + light, 255).astype(np.uint8))
+    draw = ImageDraw.Draw(img, "RGBA")
+    for t in truth:
+        x, y = to_px(t["x"], t["y"])
+        r = 3 * SS
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=(235, 235, 235, 230))
+        draw.text((x + 6 * SS, y + 4 * SS), "%s %d" % (t["name"], t["id"]), font=font(11 * SS), fill=(230, 230, 230, 170))
     if title:
         draw.rectangle([0, 0, w, 40 * SS], fill=(0, 0, 0, 120))
         draw.text((16 * SS, 9 * SS), title, font=font(20 * SS), fill=(240, 240, 240, 255))

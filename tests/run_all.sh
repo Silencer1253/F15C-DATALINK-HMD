@@ -34,6 +34,7 @@ step cal lua5.1 sim_cal.lua
 step user lua5.1 sim_user.lua
 step bench lua5.1 bench_export.lua 4000 30 60 check
 step indicator lua5.1 sim_indicator.lua $S/elements.json
+step hmd_settings lua5.1 sim_hmd_settings.lua
 step hmd_indicator lua5.1 sim_hmd_indicator.lua $S/hmd_elements.json
 step hmd lua5.1 sim_hmd.lua $S
 for io in dcs vbuf nobuf lostflush sticky; do step hmd_$io env HMD_IO=$io lua5.1 sim_hmd.lua /tmp; done

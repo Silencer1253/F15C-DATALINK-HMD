@@ -98,12 +98,14 @@ L.value_text("F15HMD_BULR","F15HMD_BLOCKS",XR+17,YR-36,LB,"LeftCenter","-%.0f","
 
 -- Missile range scale (launch zone) for the selected missile against the
 -- current target, FC3's own numbers as on the HUD. Zero range at the bottom,
--- F15HMD_DLZ_S NM at the top (label), half of it marked on the right; right
--- of the line ticks at RMIN (short), RPI and RAERO (longest, maximum range)
--- and the no-escape zone RMIN..RTR as a bar; left of it the target caret with
--- the closure (kt) beside it; SHOOT under the scale while the sight
--- authorises a launch and the TD box is not in view (the box carries the
--- shoot cue). Heights in mrad from the bottom (F15HMD_DLZ_Y*).
+-- F15HMD_DLZ_S NM at the top (label: the radar's range setting, as on the
+-- HUD; 10 NM with an AIM-9), half of it marked on the right; right of the
+-- line ticks at RMIN (short), RPI and RAERO (longest, maximum range), each
+-- only while it is on the scale (F15HMD_DLZ_V*), and the no-escape zone
+-- RMIN..RTR as a bar; left of it the target caret with the closure (kt)
+-- beside it; SHOOT under the scale while the sight authorises a launch and
+-- the TD box is not in view (the box carries the shoot cue). Heights in mrad
+-- from the bottom (F15HMD_DLZ_Y*), before scale (head-fixed movers).
 do
     local DX,DY,DH=H.dlz_x,H.dlz_y,H.dlz_height
     local params,controllers=L.gate({{"F15HMD_DLZ_V",.5,1.5}})
@@ -112,7 +114,7 @@ do
     L.value_text("F15HMD_DLZ_S","F15HMD_DLZ",0,DH+7,SM,"CenterCenter","%.0f","F15HMD_DLZ_S")
     L.value_text("F15HMD_DLZ_M","F15HMD_DLZ",6,DH/2+5,SM,"LeftCenter","%.0f","F15HMD_DLZ_MID")
     for _,t in ipairs({{"MIN",{{0,0,5,0}}},{"PI",{{0,0,8,0}}},{"MAX",{{0,0,12,0},{12,0,12,-4}}}}) do
-        L.mover("F15HMD_DLZ_"..t[1],"F15HMD_DLZ","F15HMD_DLZ_X0","F15HMD_DLZ_Y"..t[1])
+        L.mover("F15HMD_DLZ_"..t[1],"F15HMD_DLZ","F15HMD_DLZ_X0","F15HMD_DLZ_Y"..t[1],{{"F15HMD_DLZ_V"..t[1],.5,1.5}},true)
         L.line("F15HMD_DLZ_"..t[1].."_TICK","F15HMD_DLZ_"..t[1],t[2])
     end
     -- No-escape bar: 34 pieces, each shown while RMIN..RTR covers it.
@@ -122,7 +124,7 @@ do
         local p2,c2=L.gate({{"F15HMD_DLZ_YMIN",-1,y0+0.01},{"F15HMD_DLZ_YTR",y1-0.01,1e6}})
         L.mesh("F15HMD_DLZ_NEZ"..i,"F15HMD_DLZ",{{2,y0},{5,y0},{5,y1},{2,y1}},{0,1,2,0,2,3},L.C,p2,c2)
     end
-    L.mover("F15HMD_DLZ_TGT","F15HMD_DLZ","F15HMD_DLZ_X0","F15HMD_DLZ_YTGT")
+    L.mover("F15HMD_DLZ_TGT","F15HMD_DLZ","F15HMD_DLZ_X0","F15HMD_DLZ_YTGT",nil,true)
     L.line("F15HMD_DLZ_CARET","F15HMD_DLZ_TGT",{{-11,5,-2,0},{-2,0,-11,-5}})
     L.value_text("F15HMD_DLZ_VC","F15HMD_DLZ_TGT",-13,0,SM,"RightCenter","%.0f","F15HMD_VC")
     local p3,c3=L.gate({{"F15HMD_DLZ_SHOOT",.5,1.5},{"F15HMD_TD_V",-.5,.5}})
@@ -203,6 +205,7 @@ local rows={
     {{"ROWS %.0f","ROWS",0},{"VIS %.0f","VIS",60}},
     {{"READ %.0f","READ",0},{"W %.0f","WM",60},{"MISS %.0f","MISS",100}},
     {{"DLZ %.1f","DZA",0},{"%.1f","DZP",64},{"%.1f","DZT",106},{"%.1f","DZM",148}},
+    {{"SCALE %.0f","DZS",0},{"SRC %.0f","DZW",72}},
 }
 for r,row in ipairs(rows) do
     for _,cell in ipairs(row) do
@@ -210,5 +213,6 @@ for r,row in ipairs(rows) do
     end
 end
 if log and log.write then
-    log.write("F15DL",log.INFO,string.format("HMD page v%s built: %d elements, %d contact slots, scale %g",H.version,L.count,H.contact_slots,L.S))
+    log.write("F15DL",log.INFO,string.format("HMD page v%s built: %d elements, %d contact slots, scale %g, size x%.2f, colour %d,%d,%d lines %d text %d",
+        H.version,L.count,H.contact_slots,L.S,L.K,H.color[1],H.color[2],H.color[3],H.color[4],H.text_color[4]))
 end

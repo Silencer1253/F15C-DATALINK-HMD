@@ -2,6 +2,17 @@
 
 Newest first. This file is the full history; the player guides in the release (`pkg/安装使用说明.md`, `pkg/User_Guide.md`) describe the current version only.
 
+## 1.1.0 (2026-12-12)
+
+HMD easier to read, and a range scale that follows the HUD.
+
+- Size: every HMD symbol, character and data-block position 1.3 times larger (hmd_config `scale`; world-fixed symbols still point at their targets), lines 1.8 mrad (was 1.5).
+- Colour: the green of ED's F-16C HUD (`materials["HUD"] = {2, 255, 20, 385}`), lines at luminosity 385, brighter than 255 in daylight; characters at 255. Was a paler 70, 255, 110 at 255. `scale`, `stroke`, `color_r/g/b`, `brightness` and `text_brightness` can be set in hmd_user.lua (clamped, whole numbers for the colour).
+- Range scale as on FC3's HUD (F-15C flight manual): the top is the radar's range setting (`LoGetSightingSystemInfo().scale.distance`), 10 NM with an AIM-9; marks beyond the top are not drawn. `dlz_scale_mode = 0` brings back the automatic scale (1.15 x RAERO). DIAG row SCALE / SRC. The guides now describe Rpi and Rtr as the manual does (Rpi: non-manoeuvring target with the current steering; Rtr: turn and run) and say which marks the HUD itself draws (Rpi, Rtr, Rmin; Raero only on the HMD).
+- Missile times: a shot that FC3 puts inside RAERO is no longer given up at the 120 s flight-time cap. High and fast, long shots take the RAERO-calibrated flyout longer than that, so the HMD showed no time before launch and "--" after it (RAERO 75 NM at 45,000 ft and Mach 1.6: nothing from 63 NM on). The cap is now the flight to RAERO plus 3 s, about 1 NM past it (at most 240 s).
+- Logging: `launch zone fields` once (every field of FC3's zone table, its lock record wrapper and the sight table, to find any further number FC3 hands out); `range bar scale` when its source changes; `range bar data` every 10 s while the bar shows (own altitude and Mach, target range and closure, the four ranges, scale, shoot cue); the radar range in `launch zone data present`. Status line DLZ2 (adds the radar range).
+- Tests: hmd_settings (defaults, limits, data-only user file), size and colour of the page elements, range-scale sources, long shots in the missile model; the offline HMD renderer draws the symbology as light added to the sky (`HMD_BG=day` for a daytime sky). Upgrading from 1.0.0: run the new package's Uninstall.cmd, then Install.cmd.
+
 ## 1.0.0 (2026-11-27)
 
 First stable release, functionally the same as 0.9.12. Version number 1.0.0 in the plugin declaration, the cockpit and export log lines, the DIAG titles and the package name; developer name in the DCS plugin list; the installer's closing hint now says alignment is rarely needed (the screen pose has come from the cockpit model since 0.9.3). Documentation: the Chinese guide rewritten for the current version (version history moved here, upgrade notes condensed), an English guide added (`pkg/User_Guide.md`, shipped as .md/.html/.txt), an English README (`README.en.md`), README_FIRST.txt in Chinese and English, VERSION.txt shortened to the current release. README images re-rendered without a version in their captions. Upgrading from 0.9.x: run the new package's Uninstall.cmd, then Install.cmd (bindings, alignment file and *_user.lua files are kept)

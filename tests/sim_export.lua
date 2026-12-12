@@ -68,24 +68,31 @@ if scenario=='tws' then
     local tgt={};for t in status:match('TGT1 ([^\n]+)'):gmatch('%S+') do tgt[#tgt+1]=tonumber(t) end
     check('target ground speed ~466 kt',math.abs(tgt[9]-240*1.943844)<1)
     check('bullseye symbol line',status:find('\nBUL1 [%d%.]+ 1 ')~=nil)
-    check('launch zone of the primary (FC3 DLZ beside its record) with the shoot cue',status:find('\nDLZ1 [%d%.]+ 1 74000%.0 61000%.0 27000%.0 900%.0 1\n')~=nil)
+    check('launch zone of the primary (FC3 DLZ beside its record) with the shoot cue and the radar range (40 NM, the HUD scale top)',status:find('\nDLZ2 [%d%.]+ 1 74000%.0 61000%.0 27000%.0 900%.0 1 74080\n')~=nil)
     local logged=false
     for _,l in ipairs(S.logs) do if l:find('launch zone data present: RAERO 74000 RPI 61000 RTR 27000 RMIN 900 m',1,true) then logged=true end end
     check('first launch zone logged once',logged)
+    local fields=nil
+    for _,l in ipairs(S.logs) do if l:find('launch zone fields: ',1,true) then fields=(fields or 0)+1 end end
+    local line=nil
+    for _,l in ipairs(S.logs) do if l:find('launch zone fields: ',1,true) then line=l end end
+    check('every field of the zone, its wrapper and the sight logged once: '..tostring(line and line:sub(1,160)),
+        fields==1 and line:find('launch zone fields: RAERO=74000 RMIN=900 RPI=61000 RTR=27000 | lock record wrapper: DLZ={4} target={',1,true)~=nil
+        and line:find('| sight: ',1,true)~=nil and line:find('LaunchAuthorized=true',1,true)~=nil and line:find('scale={',1,true)~=nil)
 end
 local function tgt_of(text) local v={};for t in text:match('TGT1 ([^\n]+)'):gmatch('%S+') do v[#v+1]=tonumber(t) end;return v end
 local function has_log(text) for _,l in ipairs(S.logs) do if l:find(text,1,true) then return true end end return false end
 if scenario=='twsfc3' then
     local t=tgt_of(status)
     check('FC3 TWS, 3 designated targets with flags 0x20 only: the first is the primary (source 1, 301 at 34 NM)',t[2]==1 and t[10]==1 and math.abs(t[3]/1852-34)<0.1)
-    check('FC3 TWS: the primary\'s own launch zone',status:find('\nDLZ1 [%d%.]+ 1 74000%.0 61000%.0 27000%.0 900%.0 1\n')~=nil)
+    check('FC3 TWS: the primary\'s own launch zone',status:find('\nDLZ2 [%d%.]+ 1 74000%.0 61000%.0 27000%.0 900%.0 1 %d+\n')~=nil)
     check('FC3 TWS: HMD rows: 301 primary (lock 1), 302 and 303 designated (lock 2)',sections.M and sections.M:find('\n301 %d+ 1 ') and sections.M:find('\n302 %d+ 2 ') and sections.M:find('\n303 %d+ 2 '))
     check('FC3 TWS: lock list logged with the choice',has_log('locks: TWS, 3 records, primary #1 (first): #1 id 301 flags 32 zone 40.0/32.9 NM'))
     check('weapon station logged (CurrentStation 3: AIM-120)',has_log('weapon: CurrentStation 3: AIM-120'))
 end
 if scenario=='twszone' then
     local t=tgt_of(status)
-    check('two designated targets, only the second with a launch zone: that one is the primary (302)',t[2]==1 and t[10]==1 and status:find('\nDLZ1 [%d%.]+ 1 52000%.0 41000%.0 18000%.0 900%.0 0\n')~=nil)
+    check('two designated targets, only the second with a launch zone: that one is the primary (302)',t[2]==1 and t[10]==1 and status:find('\nDLZ2 [%d%.]+ 1 52000%.0 41000%.0 18000%.0 900%.0 0 %d+\n')~=nil)
     check('the choice logged (only launch zone)',has_log('primary #2 (only launch zone)'))
 end
 if scenario=='sensor' then
@@ -96,7 +103,7 @@ if scenario=='sensor' then
 end
 if scenario=='stt' then
     check('stt: target valid',status:find('\nTGT1 [%d%.]+ 1 ')~=nil)
-    check('stt: a record without DLZ gives no launch zone',status:find('\nDLZ1 [%d%.]+ 0 0 0 0 0 0\n')~=nil)
+    check('stt: a record without DLZ gives no launch zone (radar range still sent)',status:find('\nDLZ2 [%d%.]+ 0 0 0 0 0 0 %d+\n')~=nil)
     check('stt: no scan sector (flag 0)',radar:match('^F15RAD2 (%S+ %S+ %S+ %S+ %S+ %S+)'):match('(%S+)$')=='0')
 end
 if scenario=='denied' then

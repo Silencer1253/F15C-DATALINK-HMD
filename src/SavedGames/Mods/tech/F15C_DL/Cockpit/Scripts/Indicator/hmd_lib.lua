@@ -6,6 +6,10 @@
 -- collimated (drawn at infinity: it stays on its target with either eye in VR)
 -- and additive, like the HUD. Same element types and controllers as the MPCD
 -- page, plus collimated = true.
+-- Size: every static position, shape, line width and character height given
+-- here is multiplied by L.K (hmd_config scale). Movers placed by the device
+-- in world angles (contacts, TD box) are not; head-fixed movers (the range
+-- bar marks, in mrad up the bar) are, with head=true.
 local L={}
 local materials,fonts={},{}
 local function key(c) return c[1]..','..c[2]..','..c[3]..','..c[4] end
@@ -14,8 +18,10 @@ function L.font(c) local k=key(c);if not fonts[k] then fonts[k]=MakeFont({used_D
 L.count=0
 function L.setup(H)
     L.S=GetScale()
+    L.K=H.scale or 1
     L.W=H.stroke
     L.C=H.color
+    L.TC=H.text_color or H.color
 end
 function L.alpha(c,a) return {c[1],c[2],c[3],a} end
 -- Gate list {{param,lo,hi},...} -> element_params, controllers.
@@ -34,15 +40,17 @@ local function base(e,name,parent,pos,params,controllers)
 end
 function L.node(name,parent,pos,params,controllers)
     local e=CreateElement 'ceSimple'
-    base(e,name,parent,pos and {pos[1],pos[2],0} or nil,params,controllers)
+    base(e,name,parent,pos and {pos[1]*L.K,pos[2]*L.K,0} or nil,params,controllers)
     Add(e)
     return name
 end
--- Node placed by two mrad parameters (plus optional gates).
-function L.mover(name,parent,xparam,yparam,gates)
+-- Node placed by two mrad parameters (plus optional gates). head: the
+-- parameters are display mrad (scaled with the page), not world angles.
+function L.mover(name,parent,xparam,yparam,gates,head)
     local params,controllers=L.gate(gates)
-    controllers[#controllers+1]={'move_left_right_using_parameter',L.param(params,xparam),L.S}
-    controllers[#controllers+1]={'move_up_down_using_parameter',L.param(params,yparam),L.S}
+    local k=head and L.S*L.K or L.S
+    controllers[#controllers+1]={'move_left_right_using_parameter',L.param(params,xparam),k}
+    controllers[#controllers+1]={'move_up_down_using_parameter',L.param(params,yparam),k}
     return L.node(name,parent,nil,params,controllers)
 end
 -- Node turned by a parameter in radians, counter-clockwise positive.
@@ -54,7 +62,9 @@ end
 function L.mesh(name,parent,verts,indices,color,params,controllers)
     local e=CreateElement 'ceMeshPoly'
     base(e,name,parent,nil,params,controllers)
-    e.primitivetype='triangles';e.vertices=verts;e.indices=indices;e.material=L.mat(color)
+    local v={}
+    for i,p in ipairs(verts) do v[i]={p[1]*L.K,p[2]*L.K} end
+    e.primitivetype='triangles';e.vertices=v;e.indices=indices;e.material=L.mat(color)
     e.additive_alpha=true;e.h_clip_relation=h_clip_relations.NULL
     Add(e)
 end
@@ -87,9 +97,9 @@ end
 L.CHAR_W=0.30
 function L.text(name,parent,x,y,h,alignment,value,format,params,controllers,color)
     local e=CreateElement 'ceStringPoly'
-    base(e,name,parent,{x,y,0},params,controllers)
-    local hs=h*L.S
-    e.material=L.font(color or L.C)
+    base(e,name,parent,{x*L.K,y*L.K,0},params,controllers)
+    local hs=h*L.K*L.S
+    e.material=L.font(color or L.TC)
     e.alignment=alignment or 'LeftCenter';e.stringdefs={hs,hs*L.CHAR_W,0,0}
     if format then e.formats={format} else e.value=value end
     e.additive_alpha=true;e.h_clip_relation=h_clip_relations.NULL
