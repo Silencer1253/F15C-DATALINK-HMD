@@ -33,12 +33,25 @@ step cursor lua5.1 sim_cursor.lua $S/params_cursor.json
 step cal lua5.1 sim_cal.lua
 step user lua5.1 sim_user.lua
 step bench lua5.1 bench_export.lua 4000 30 60 check
+# TSD map: with F15_DCS_DIR pointing at a DCS installation (or a copy of its
+# Mods/terrains/<theatre>/RasterCharts/rasterCharts.sup5 files), the page is
+# built with that theatre's chart tiles (F15_THEATRE, default Caucasus).
+if [ -n "$F15_DCS_DIR" ] && [ -f "$F15_DCS_DIR/Mods/terrains/${F15_THEATRE:-Caucasus}/RasterCharts/rasterCharts.sup5" ]; then
+    printf 'F15TER1\n%s\n%s\n' "${F15_THEATRE:-Caucasus}" "$F15_DCS_DIR/" > $W/Logs/F15DL_terrain_v1.txt
+else echo "SKIP TSD map tiles (set F15_DCS_DIR to a DCS folder with Mods/terrains/<theatre>/RasterCharts)"; fi
 step indicator lua5.1 sim_indicator.lua $S/elements.json
 step hmd_settings lua5.1 sim_hmd_settings.lua
 step hmd_indicator lua5.1 sim_hmd_indicator.lua $S/hmd_elements.json
 step hmd lua5.1 sim_hmd.lua $S
 for io in dcs vbuf nobuf lostflush sticky; do step hmd_$io env HMD_IO=$io lua5.1 sim_hmd.lua /tmp; done
 step lines python3 -I check_lines.py $S/elements.json
+step textures python3 -I check_textures.py $B/SavedGames/Mods/tech/F15C_DL
+step iews_tws lua5.1 sim_iews.lua tws $S/params_iews_tws.json
+step iews_adi env F15_EXPECT_PAGE=2 lua5.1 sim_iews.lua tws $S/params_iews_adi.json 20:rb7
+step iews_denied lua5.1 sim_iews.lua denied $S/params_iews_denied.json
+step iews_ecm_fail env F15_ECM=fail lua5.1 sim_iews.lua tws /tmp/params_iews_ecm_fail.json
+step iews_ecm_none env F15_ECM=none lua5.1 sim_iews.lua tws /tmp/params_iews_ecm_none.json
+step vsd_sensor lua5.1 sim_iews.lua sensor $S/params_vsd_sensor.json
 SCENE=$ROOT/tools/f15c_cockpit_scene_2.9.31.json
 if [ -f "$SCENE" ]; then
 step pose bash -c "python3 -I check_pose.py $S/elements.json $SCENE > /tmp/pose_out.txt; cat /tmp/pose_out.txt; grep -q 'zero offsets == base pose: True' /tmp/pose_out.txt && grep -q '^PASS page matches the PACS glass' /tmp/pose_out.txt && echo PASS pose"

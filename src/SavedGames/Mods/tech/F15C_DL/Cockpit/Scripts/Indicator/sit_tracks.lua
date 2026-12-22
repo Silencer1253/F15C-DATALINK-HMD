@@ -48,11 +48,14 @@ for i=1,cfg.capacity do
         L.line(prefix.."STEM"..class,ori,stems[class],colors[class],p,c,{nohalo=true})
         p,c=gate(class,{{prefix.."AV",.5,1.5}})
         c[#c+1]={"text_using_parameter",L.param(p,prefix.."ALT"),0}
-        L.text(prefix.."ALT"..class,pos,0,datalink_square and 0.080 or 0.088,0.040,colors[class],"CenterCenter",nil,"%.0f",p,c,L.PASSES_LIGHT)
+        -- above the symbol, raised by half the extra text height (text scale L.TS)
+        local lift=0.47*0.040*math.max(0,L.TS-1)
+        L.text(prefix.."ALT"..class,pos,0,(datalink_square and 0.080 or 0.088)+lift,0.040,colors[class],"CenterCenter",nil,"%.0f",p,c,L.PASSES_LIGHT)
     end
     -- flight position number inside the flight member circle
     p,c=gate(3,{{prefix.."NUM",.5,99}})
     c[#c+1]={"text_using_parameter",L.param(p,prefix.."NUM"),0}
-    L.text(prefix.."NUMTXT",pos,0,0,0.044,colors[3],"CenterCenter",nil,"%.0f",p,c,L.PASSES_LIGHT)
+    -- (inside the circle: at most 1.25 x its base size whatever the text scale)
+    L.text(prefix.."NUMTXT",pos,0,0,0.044*math.min(L.TS,1.25)/L.TS,colors[3],"CenterCenter",nil,"%.0f",p,c,L.PASSES_LIGHT)
 end
 end

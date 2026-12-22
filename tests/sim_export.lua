@@ -89,6 +89,7 @@ if scenario=='twsfc3' then
     check('FC3 TWS: HMD rows: 301 primary (lock 1), 302 and 303 designated (lock 2)',sections.M and sections.M:find('\n301 %d+ 1 ') and sections.M:find('\n302 %d+ 2 ') and sections.M:find('\n303 %d+ 2 '))
     check('FC3 TWS: lock list logged with the choice',has_log('locks: TWS, 3 records, primary #1 (first): #1 id 301 flags 32 zone 40.0/32.9 NM'))
     check('weapon station logged (CurrentStation 3: AIM-120)',has_log('weapon: CurrentStation 3: AIM-120'))
+    check('stores logged by export index (ARMT slot check)',has_log('stores by export index: 1 AIM-9M x1 {X} | 2 Fuel tank 610 gal x1 {T} | 3 AIM-120C x1'))
 end
 if scenario=='twszone' then
     local t=tgt_of(status)

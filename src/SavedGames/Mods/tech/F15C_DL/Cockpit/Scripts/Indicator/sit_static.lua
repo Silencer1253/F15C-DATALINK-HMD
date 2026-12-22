@@ -1,50 +1,46 @@
--- SIT frame in the F-15E style: compass circle centred on the display
--- (heading-up, magnetic) with 30 degree ticks and N/E/S/W, vertical side
--- legends and the bottom legend row. Parent F15DL_SIT carries the page gate.
+-- SIT frame in the F-15E style (2.0, as the F-15E SIT pictures):
+--   DECENTERED: dashed range circle about the display centre (range = ownship
+--     to its top) and a small compass rose around ownship
+--   CENTERED:   large compass rose around ownship (range = its radius) and a
+--     solid ring at half the range
+-- Rose: 36 places every 10 degrees, N 3 6 E 12 15 S 21 24 W 30 33 at the
+-- 30 degree places and ticks between; it turns with magnetic heading, the
+-- labels stay upright. Legends next to their PACS buttons:
+--   PB 3 DIAG   PB 13 L16 (boxed with datalink)   PB 10 RDR (boxed with radar on)
+-- The range, its arrows (PB 14 / 15) and the format row (PB 6-8) are shared
+-- with the TSD: pacs_menu.lua. Parent F15DL_SITONLY carries the SIT gate.
 return function(L,cfg)
-local S="F15DL_SIT"
+local S="F15DL_SITONLY"
 local R=cfg.compass
-
--- Compass circle and rotating rose.
-L.line("F15DL_COMPASS",S,L.circle(0,0,R,96),L.GREEN)
-L.node("F15DL_ROSE",S,{0,0},{"F15DL_HDG"},{{"rotate_using_parameter",0,math.pi/180}})
-local ticks={}
-for deg=0,330,30 do
-    local t=math.rad(deg)
-    local outer,inner=R,R-0.035
-    if deg%90==0 then outer,inner=R+0.022,R-0.05 end
-    ticks[#ticks+1]={outer*math.sin(t),outer*math.cos(t),inner*math.sin(t),inner*math.cos(t)}
-end
-L.line("F15DL_ROSE_TICKS","F15DL_ROSE",ticks,L.GREEN)
-for deg,label in pairs({[0]="N",[90]="E",[180]="S",[270]="W"}) do
-    local t=math.rad(deg);local r=R-0.098
-    L.text("F15DL_ROSE_"..label,"F15DL_ROSE",r*math.sin(t),r*math.cos(t),0.052,L.GREEN,"CenterCenter",label,nil,
-        {"F15DL_HDG"},{{"rotate_using_parameter",0,-math.pi/180}})
-end
-
--- Side legends (stacked letters) and their boxes.
-local LX,RX,SIZE=-0.935,0.935,0.046
-local function legend(name,x,y,label,gates,box_gates)
-    local span=L.vtext(name,S,x,y,label,SIZE,L.WHITE,gates)
-    if box_gates then
-        local p,c=L.gate(box_gates)
-        L.line(name.."_BOX",S,L.box(x,y,0.034,span/2+0.012),L.WHITE,p,c,{nohalo=true})
+local C={235,235,235,255}
+-- range circle (DECENTERED)
+local p,c=L.gate({{"F15DL_DCTR",.5,1.5}})
+L.line("F15DL_RANGE_CIRCLE",S,L.dotted_circle(0,0,R,40),C,p,c,{nohalo=true,width=0.00034})
+-- half-range ring (CENTERED)
+p,c=L.gate({{"F15DL_DCTR",-.5,.5}})
+L.line("F15DL_HALF_RING",S,L.circle(0,0,R*0.47,72),C,p,c,{nohalo=true,width=0.00030})
+local labels={[0]="N",[3]="3",[6]="6",[9]="E",[12]="12",[15]="15",[18]="S",[21]="21",[24]="24",[27]="W",[30]="30",[33]="33"}
+local function rose(tag,radius,size,dctr)
+    local own=L.mover("F15DL_ROSE_OWN_"..tag,S,nil,"F15DL_OWN_Y",{{"F15DL_DCTR",dctr-.5,dctr+.5}})
+    local node=L.node("F15DL_ROSE_"..tag,own,{0,0},{"F15DL_HDG"},{{"rotate_using_parameter",0,math.pi/180}})
+    local ticks={}
+    for i=0,35 do
+        local t=math.rad(i*10)
+        if labels[i] then
+            L.text("F15DL_ROSE_"..tag.."_"..i,node,radius*math.sin(t),radius*math.cos(t),size,C,"CenterCenter",labels[i],nil,
+                {"F15DL_HDG"},{{"rotate_using_parameter",0,-math.pi/180}},L.PASSES_LIGHT)
+        else
+            local a,b=radius-size*0.30,radius+size*0.30
+            ticks[#ticks+1]={a*math.sin(t),a*math.cos(t),b*math.sin(t),b*math.cos(t)}
+        end
     end
+    L.line("F15DL_ROSE_"..tag.."_TICKS",node,ticks,C,nil,nil,{nohalo=true,width=0.00034})
 end
-legend("F15DL_LEG_ARMT",LX,0.56,"ARMT")
-legend("F15DL_LEG_THRT",LX,0.20,"THRT",nil,{{"F15DL_THRT",.5,1.5}})
-legend("F15DL_LEG_DIAG",LX,-0.16,"DIAG")
-legend("F15DL_LEG_DCTR",RX,0.56,"DCTR",{{"F15DL_DCTR",.5,1.5}})
-legend("F15DL_LEG_CNTR",RX,0.56,"CNTR",{{"F15DL_DCTR",-.5,.5}})
-legend("F15DL_LEG_L16",RX,0.20,"L16",nil,{{"F15DL_SRC",.5,1.5}})
-legend("F15DL_LEG_M",RX,-0.40,"M")
+rose("D",0.40,0.046,1)
+rose("C",R,0.052,0)
 
--- Bottom legend row: AIR | RDR (RDR boxed while the radar is on). The
--- F-15E's third key (TPOD) has no F-15C counterpart and is left out.
-local BY=-0.965
-L.text("F15DL_LEG_AIR",S,-0.62,BY,SIZE,L.WHITE,"CenterCenter","AIR",nil,nil,nil,L.PASSES_LIGHT)
-L.text("F15DL_LEG_RDR",S,-0.31,BY,SIZE,L.WHITE,"CenterCenter","RDR",nil,nil,nil,L.PASSES_LIGHT)
-local p,c=L.gate({{"F15DL_RADAR_ON",.5,1.5}})
-L.line("F15DL_LEG_RDR_BOX",S,L.box(-0.31,BY,0.075,0.032),L.WHITE,p,c,{nohalo=true})
-L.text("F15DL_LEG_SEP1",S,-0.465,BY,SIZE,L.WHITE,"CenterCenter","|",nil,nil,nil,L.PASSES_LIGHT)
+local PB=cfg.pb
+L.legend("F15DL_LEG_DIAG",S,PB[3][1],PB[3][2],"DIAG")
+L.legend("F15DL_LEG_L16",S,PB[13][1],PB[13][2],"L16",nil,{{"F15DL_SRC",.5,1.5}})
+L.legend("F15DL_LEG_RDR",S,PB[10][1],PB[10][2],"RDR",nil,{{"F15DL_RADAR_ON",.5,1.5}})
 end

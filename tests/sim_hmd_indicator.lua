@@ -8,21 +8,30 @@ creators,indicators=nil,nil
 dofile(scripts..'device_init.lua')
 local fail=0
 local function check(name,cond) print((cond and 'PASS ' or 'FAIL ')..name);if not cond then fail=fail+1 end end
-check('device_init: HMD device 111 (avLuaDevice) and its indicator',creators[111] and creators[111][1]=='avLuaDevice'
-    and creators[111][2]==scripts..'Systems/hmd_device.lua' and indicators[2] and indicators[2][1]=='ccIndicator'
-    and indicators[2][2]==scripts..'Indicator/hmd_init.lua' and indicators[2][3]==111)
+local last=indicators[#indicators]
+check('device_init: HMD device 111 (avLuaDevice) and its indicator, listed last (drawn after the VSD frame and the PACS page)',
+    creators[111] and creators[111][1]=='avLuaDevice' and creators[111][2]==scripts..'Systems/hmd_device.lua'
+    and last[1]=='ccIndicator' and last[2]==scripts..'Indicator/hmd_init.lua' and last[3]==111 and #indicators>=4)
 check('device_init: SIT device and page unchanged',creators[110][2]==scripts..'Systems/f15dl_device.lua'
     and indicators[1][2]==scripts..'Indicator/mpcd_init.lua' and indicators[1][3]==110)
 dofile(scripts..'Indicator/hmd_init.lua')
-check('HELMET indicator, GENERAL + HUD_ONLY_VIEW purposes',indicator_type==indicator_types.HELMET and indicator_type==2
-    and purposes[1]==render_purpose.GENERAL and purposes[2]==render_purpose.HUD_ONLY_VIEW and #purposes==2)
+check('HELMET indicator, after the post effects (GENERAL_AFTER_POSTEFFECTS + HUD_ONLY_VIEW_AFTER_POSTEFFECTS, as the A-10C II HMCS)',
+    indicator_type==indicator_types.HELMET and indicator_type==2 and purposes[1]==8 and purposes[2]==9 and #purposes==2)
+-- hmd_user.lua after_posteffects = 0: the 1.x general pass
+local user_path=S.WRITEDIR..'Mods/tech/F15C_DL/hmd_user.lua'
+local kept=S.read(user_path)   -- a user file already there (render runs) is put back afterwards
+S.write(user_path,'return {after_posteffects=0}\n')
+dofile(scripts..'Indicator/hmd_init.lua')
+if kept then S.write(user_path,kept) else os.remove(user_path) end
+check('hmd_user.lua after_posteffects = 0: GENERAL + HUD_ONLY_VIEW',purposes[1]==render_purpose.GENERAL
+    and purposes[2]==render_purpose.HUD_ONLY_VIEW and #purposes==2)
 check('one page',page_subsets[1]==scripts..'Indicator/hmd_page.lua' and pages[1][1]==1 and init_pageID==1)
 -- a later DCS whose devices_defs.lua defines render_purpose.HMD_ONLY_VIEW gets it added
 os.execute('mkdir -p /tmp/f15_common_hmd')
-S.write('/tmp/f15_common_hmd/devices_defs.lua',S.read((os.getenv('F15_ROOT') or '..')..'/tests/stubs/common/devices_defs.lua')..'render_purpose.HMD_ONLY_VIEW=7\n')
+S.write('/tmp/f15_common_hmd/devices_defs.lua',S.read((os.getenv('F15_ROOT') or '..')..'/tests/stubs/common/devices_defs.lua')..'render_purpose.HMD_ONLY_VIEW=17\n')
 LockOn_Options.common_script_path='/tmp/f15_common_hmd/'
 dofile(scripts..'Indicator/hmd_init.lua')
-check('HMD_ONLY_VIEW added when the game defines it',purposes[3]==7 and #purposes==3)
+check('HMD_ONLY_VIEW added when the game defines it',purposes[3]==17 and #purposes==3)
 LockOn_Options.common_script_path=(os.getenv('F15_ROOT') or '..')..'/tests/stubs/common/'
 dofile(scripts..'Indicator/hmd_init.lua')
 ELEMENTS={}
@@ -75,7 +84,7 @@ for i,e in ipairs(ELEMENTS) do
         for _,ix in ipairs(e.indices) do if ix<0 or ix>=#e.vertices then errors[#errors+1]='index out of range on '..e.name;break end end
         for _,v in ipairs(e.vertices) do max_extent=math.max(max_extent,math.abs(v[1]),math.abs(v[2])) end
         if e.material.kind~='material' then errors[#errors+1]='mesh without material on '..e.name end
-        if e.h_clip_relation~=h_clip_relations.NULL or e.additive_alpha~=true then errors[#errors+1]='clip/alpha on '..e.name end
+        if e.h_clip_relation~=h_clip_relations.NULL or e.additive_alpha~=(H.blend==1) then errors[#errors+1]='clip/alpha on '..e.name end
     elseif e.kind=='ceStringPoly' then
         if e.material.kind~='font' then errors[#errors+1]='string without font on '..e.name end
         if not alignments[e.alignment] then errors[#errors+1]='alignment '..tostring(e.alignment)..' on '..e.name end
@@ -90,9 +99,16 @@ for i,e in ipairs(ELEMENTS) do
 end
 for i=1,math.min(#errors,40) do print('ERROR',errors[i]) end
 check('element tree valid ('..#errors..' problems)',#errors==0)
+do
+    local e=names['F15HMD_CROSS']
+    local p=e and e.element_params or {}
+    check('line-of-sight cross gated on F15HMD_CROSS and the HUD blanking (F15HMD_BLK, as the data blocks)',
+        e and p[1]=='F15HMD_CROSS' and p[2]=='F15HMD_BLK' and e.controllers[2][1]=='parameter_in_range' and e.controllers[2][2]==1
+        and e.controllers[2][3]==.5 and e.controllers[2][4]==1.5)
+end
 check('32 contact slots, 8 shapes each',names['F15HMD_C32'] and names['F15HMD_C32_K4D1'] and names['F15HMD_C1_K1D0'] and not names['F15HMD_C33'])
 check(string.format('fixed geometry within 330 x %.2f mrad of the line of sight (DIAG text at the edge; %.0f)',K,max_extent),max_extent<=330*K+1e-6)
--- Size and colour (F-16C green {2,255,20}: lines 385, characters 255).
+-- Size and colour (2.0: green light added to the view as the HUD, {0,255,0} at luminosity 115; no edge; bold characters).
 do
     local by={};for _,e in ipairs(ELEMENTS) do by[e.name]=e end
     local hdg,box=by['F15HMD_HDG'],by['F15HMD_HDG_BOX']
@@ -100,8 +116,15 @@ do
     check(string.format('size x%.2f: heading digits %.2f mrad (12.5 x K), heading box top %.1f mrad ((118+9.5) x K + half a line)',K,hdg.stringdefs[1]*1000,top),
         math.abs(hdg.stringdefs[1]-0.0125*K)<1e-9 and math.abs(top-((118+9.5)*K+H.stroke*K/2))<0.01)
     local c1,f1=by['F15HMD_HDG_BOX'].material.color,hdg.material.color
-    check(string.format('colour: lines %d,%d,%d,%d, characters %d,%d,%d,%d',c1[1],c1[2],c1[3],c1[4],f1[1],f1[2],f1[3],f1[4]),
-        c1[1]==2 and c1[2]==255 and c1[3]==20 and c1[4]==385 and f1[1]==2 and f1[2]==255 and f1[3]==20 and f1[4]==255)
+    check(string.format('colour: lines %d,%d,%d,%d, characters %d,%d,%d,%d, added light as the HUD',c1[1],c1[2],c1[3],c1[4],f1[1],f1[2],f1[3],f1[4]),
+        c1[1]==0 and c1[2]==255 and c1[3]==0 and c1[4]==115 and f1[1]==0 and f1[2]==255 and f1[3]==0 and f1[4]==115
+        and by['F15HMD_HDG_BOX'].additive_alpha==true and hdg.additive_alpha==true)
+    -- no edge by default (2.0: a dark edge was tried and dropped, as was solid colour); characters twice 0.07 x height apart (bold)
+    local edges=0
+    for _,e in ipairs(ELEMENTS) do if e.name:match('_OL') then edges=edges+1 end end
+    local hx,bx=hdg.init_pos[1],(by['F15HMD_HDG_B'] or {init_pos={0}}).init_pos[1]
+    check(string.format('no edge by default (%d edge elements), bold copy %.2f mrad apart',edges,bx-hx),
+        edges==0 and math.abs((bx-hx)-0.07*12.5*K)<1e-9 and not by['F15HMD_ROOT_OL'])
     local gated=0
     for _,t in ipairs({'MIN','PI','MAX'}) do
         local e=by['F15HMD_DLZ_'..t]
@@ -134,6 +157,33 @@ do
     check(string.format('range bar under the data blocks: scale, 3 ticks, caret, SHOOT, %d/%d no-escape pieces gated on RMIN..RTR',gated,pieces),
         ok and by['F15HMD_DLZ_SCALE'] and by['F15HMD_DLZ_MIN_TICK'] and by['F15HMD_DLZ_PI_TICK'] and by['F15HMD_DLZ_MAX_TICK']
         and by['F15HMD_DLZ_CARET'] and by['F15HMD_DLZ_SHOOT'] and by['F15HMD_DLZ_S'] and pieces==34 and gated==34)
+end
+-- Edge on request (hmd_user.lua outline > 0): the whole page once more first (names _OL), lines 2 x outline
+-- wider, characters four times on the diagonals, in the edge colour; then the symbols.
+do
+    local saved=ELEMENTS
+    local user_path=S.WRITEDIR..'Mods/tech/F15C_DL/hmd_user.lua'
+    local kept=S.read(user_path)
+    S.write(user_path,'return {blend=0, outline=1.0, outline_alpha=70, edge_r=60, edge_g=255, edge_b=60}\n')
+    ELEMENTS={}
+    dofile(page_subsets[1])
+    if kept then S.write(user_path,kept) else os.remove(user_path) end
+    local by={};for _,e in ipairs(ELEMENTS) do by[e.name]=e end
+    local first_main,last_ol=nil,0
+    for i,e in ipairs(ELEMENTS) do
+        if e.name:match('_OL$') then last_ol=i elseif not first_main then first_main=i end
+    end
+    local box,ob=by['F15HMD_HDG_BOX'],by['F15HMD_HDG_BOX_OL']
+    local top,otop=-1e9,-1e9
+    for _,v in ipairs(box.vertices) do top=math.max(top,v[2]) end
+    for _,v in ipairs(ob and ob.vertices or {}) do otop=math.max(otop,v[2]) end
+    local oc=ob and ob.material.color or {-1,-1,-1,-1}
+    local o1=by['F15HMD_HDG_1_OL'] or {}
+    check(string.format('edge on request: drawn first (%d edge elements, first symbol %d), colour %d,%d,%d,%d, box edge %.2f mrad above the box, heading digits x4',
+        last_ol,first_main or -1,oc[1],oc[2],oc[3],oc[4],otop-top),
+        first_main and last_ol==first_main-1 and oc[1]==60 and oc[2]==255 and oc[3]==60 and oc[4]==70
+        and math.abs(otop-top-1.0*K)<0.01 and by['F15HMD_HDG_4_OL'] and o1.parent_element=='F15HMD_BLOCKS_OL' and by['F15HMD_ROOT_OL'] ~= nil)
+    ELEMENTS=saved
 end
 -- Parameter list for sim_hmd.lua (each one must be written by the device).
 local plist={};for p in pairs(params) do plist[#plist+1]=p end;table.sort(plist)

@@ -7,6 +7,15 @@ local cfg=dofile(base.."config.lua")
 local geo=dofile(base.."geometry.lua")(base,base.."../../../../../Config/F15C_DL_calibration.lua")
 local L=dofile(base.."Indicator/lib.lua")
 L.setup(geo)
+-- text scale (config pacs_text; geometry_user.lua pacs_text overrides it)
+do
+    local ts=cfg.pacs_text or 1
+    local ok,user=pcall(dofile,base.."../../geometry_user.lua")
+    if ok and type(user)=="table" and type(user.pacs_text)=="number" and user.pacs_text>=0.8 and user.pacs_text<=2.0 then ts=user.pacs_text end
+    L.TS=ts
+    L.TS_SIDE=math.min(ts,cfg.pacs_text_side or ts)
+    cfg.ts=ts
+end
 
 local function simple(name,parent,pos,rot,params,controllers)
     local e=CreateElement "ceSimple"
@@ -52,24 +61,51 @@ p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",1.9,2.1}})
 L.mesh("F15DL_BACKGROUND_CAL","F15DL_PLANE",quad,{0,1,2,0,2,3},{0,0,0,120},p,c,true)
 
 -- Page roots: everything below inherits the visibility gate.
-p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",.9,1.1}})
+-- PAGE 1 carries the formats (2.0): FMT 1 ARMT, 2 SIT, 3 TSD. SIT and TSD
+-- share the symbol layers (F15DL_SIT); SIT-only parts hang under
+-- F15DL_SITONLY, the map and the TSD frame under F15DL_TSD. The format row
+-- (F15DL_MENU) shows on every page but CAL.
+p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",.9,1.1},{"F15DL_FMT",1.9,3.1}})
 L.node("F15DL_SIT","F15DL_PLANE",{0,0},p,c)
+p,c=L.gate({{"F15DL_FMT",1.9,2.1}})
+L.node("F15DL_SITONLY","F15DL_SIT",{0,0},p,c)
+p,c=L.gate({{"F15DL_FMT",2.9,3.1}})
+L.node("F15DL_TSD","F15DL_SIT",{0,0},p,c)
+p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",.9,1.1},{"F15DL_FMT",.9,1.1}})
+L.node("F15DL_ARMT","F15DL_PLANE",{0,0},p,c)
+p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",-.1,1.1}})
+L.node("F15DL_MENU","F15DL_PLANE",{0,0},p,c)
 p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",-.1,.1}})
 L.node("F15DL_DIAG","F15DL_PLANE",{0,0},p,c)
 p,c=L.gate({{"F15DL_VIS",.5,1.5},{"F15DL_PAGE",1.9,2.1}})
 L.node("F15DL_CAL","F15DL_PLANE",{0,0},p,c)
 
-local function build(file,...) dofile(base.."Indicator/"..file)(L,cfg,...) end
+local function build(file,...) return dofile(base.."Indicator/"..file)(L,cfg,...) end
+-- Draw order: the map first (under every symbol), the shared SIT layers,
+-- then the frames and legends.
+local options=dofile(base.."options.lua")()
+-- The map must never cost the rest of the page: any error leaves it empty.
+local ok_map,map=pcall(build,"tsd_map.lua",geo,options)
+if not ok_map or type(map)~="table" then
+    if log and log.write then log.write("F15DL",log.ERROR,"TSD map not built: "..tostring(map)) end
+    map={tiles=0,why="ERROR"}
+end
 build("sit_static.lua")
 build("sit_threats.lua",dofile(base.."../../threat_labels.lua"))
 build("sit_lines.lua")
 build("sit_route.lua")
 build("sit_tracks.lua")
 build("sit_cursor.lua")
+build("tsd_frame.lua",map)
 build("sit_text.lua",dofile(base.."../../target_type.lua"))
+build("armt_page.lua")
+build("pacs_menu.lua")
+-- the DIAG and CAL pages (set-up screens with long rows) keep the base size
+L.TS,L.TS_SIDE=1,1
 build("page_diag.lua")
 build("page_cal.lua",geo)
+L.TS,L.TS_SIDE=cfg.ts,math.min(cfg.ts,cfg.pacs_text_side or cfg.ts)
 if log and log.write then
-    log.write("F15DL",log.INFO,string.format("MPCD overlay v%s built: %d elements, pose %.3f %.3f %.3f size %.3fx%.3f",
-        cfg.version,L.count,geo.x,geo.y,geo.z,geo.width,geo.height))
+    log.write("F15DL",log.INFO,string.format("MPCD overlay v%s built: %d elements (%d map tiles), pose %.3f %.3f %.3f size %.3fx%.3f, text x%.2f",
+        cfg.version,L.count,map.tiles,geo.x,geo.y,geo.z,geo.width,geo.height,cfg.ts))
 end

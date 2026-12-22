@@ -17,10 +17,12 @@ function get_base_data()
 end
 dofile(S.WRITEDIR..'Mods/tech/F15C_DL/Cockpit/Scripts/Systems/f15dl_device.lua')
 post_initialize()
-assert(#listened==19,'listened '..#listened)
+assert(#listened==45,'listened '..#listened)
 for _=1,10 do update() end
 local CMD={toggle=32400,page=32401,cycle=32402,['range+']=32403,['range-']=32404,cal=32405,item=32406,
-    left=32407,right=32408,up=32409,down=32410,save=32411,reset=32412,thrt=32413,center=32414}
+    left=32407,right=32408,up=32409,down=32410,save=32411,reset=32412,thrt=32413,center=32414,
+    armt=32421,sit=32422,tsd=32423,fmt=32424,map=32425,brt=32426}
+for n=1,20 do CMD['pb'..n]=32449+n end
 local HELD={left=32417,right=32418,up=32419,down=32420}
 for i=2,#arg do
     local a=arg[i]

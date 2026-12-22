@@ -17,7 +17,8 @@ local path=lfs.writedir().."Logs/F15DL_data_v2.txt"
 local C=dofile(root.."export/common.lua")
 local T=dofile(root.."target_type.lua")
 local missiles=dofile(root.."export/missiles.lua")(C)
-local status=dofile(root.."export/status.lua")(C,T,missiles)
+local trace=dofile(root.."export/trace.lua")(C)
+local status=dofile(root.."export/status.lua")(C,T,missiles,trace)
 local tracks=dofile(root.."export/tracks.lua")(C,status.classify)
 local threats=dofile(root.."export/threats.lua")(C,root)
 local user={}
@@ -29,12 +30,17 @@ local world=dofile(root.."export/world.lua")(C,threats.match,threats.options,use
 local radar=dofile(root.."export/radar.lua")(C)
 local pose=dofile(root.."export/pose.lua")(C)
 local hmd=dofile(root.."export/hmd.lua")(C,status.classify)
+local rwr=dofile(root.."export/rwr.lua")(C)
+local engine=dofile(root.."export/engine.lua")(C)
+local stores=dofile(root.."export/stores.lua")(C)
+local vsd=dofile(root.."export/vsd.lua")(C,radar)
 local clock=(os and os.clock) or function() return 0 end
 local previous=LuaExportAfterNextFrame
 local previous_stop=LuaExportStop
 local next_time,last_time=0,nil
 local reported,threat_reported,previous_reported=false,false,false
 local pose_reported,hmd_reported,missiles_reported=false,false,false
+local extra_reported={}
 -- Load statistics, written to dcs.log once a minute while flying the F-15C.
 local perf={t=0,n=0,max=0,next=nil}
 local function report(now)
@@ -54,7 +60,7 @@ local function publish(self,now)
     if type(self)~="table" or self.Name~="F-15C" then return end
     local w0=clock()
     world.work() -- sort out a pending world scan, at most a slice per frame
-    if last_time and now<last_time then next_time=0;perf.next=nil;world.reset();hmd.reset();pose.reset();radar.reset();missiles.reset() end -- mission restarted
+    if last_time and now<last_time then next_time=0;perf.next=nil;world.reset();hmd.reset();pose.reset();radar.reset();missiles.reset();trace.reset() end -- mission restarted
     last_time=now
     if now<next_time and next_time-now<1 then
         perf.t=perf.t+(clock()-w0)*1000
@@ -98,6 +104,30 @@ local function publish(self,now)
         parts[#parts+1]=string.format("F15HMD1 %.3f 2 0 -99\nEND %.3f\n",now,now)
         if not hmd_reported then hmd_reported=true;C.log(log and log.ERROR,"HMD exporter: "..tostring(err)) end
     end
+    -- 2.0 sections: W RWR, E engine/fuel, A stores, V VSD, P ownship position
+    -- (TSD map). Each one is written whole or as an empty block if its exporter fails.
+    for _,sec in ipairs({{"W",rwr,"RWR1 %.3f 0 0 -1 -1\nEND %.3f\n"},{"E",engine,"ENG1 %.3f 0 -1 -1 -1 -1 -1 -1 -1 -1\nEND %.3f\n"},
+        {"A",stores,"ARM1 %.3f 0 0 0 -1\nEND %.3f\n"},
+        {"V",vsd,"VSD1 %.3f 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 -1\nEND %.3f\n"}}) do
+        parts[#parts+1]="@"..sec[1].."\n"
+        mark=#parts
+        ok,err=pcall(sec[2].append,parts,self,now,ctx)
+        if not ok then
+            for i=#parts,mark+1,-1 do parts[i]=nil end
+            parts[#parts+1]=string.format(sec[3],now,now)
+            if not extra_reported[sec[1]] then extra_reported[sec[1]]=true;C.log(log and log.ERROR,"exporter "..sec[1]..": "..tostring(err)) end
+        end
+    end
+    -- P: ownship position (DCS x north, z east, metres), grid heading (rad),
+    -- altitude (m) and ground speed (m/s, -1 if unknown).
+    local pos=ctx.own_allowed and type(self.Position)=="table" and self.Position or nil
+    if pos and C.num(pos.x) and C.num(pos.z) and C.num(self.Heading) then
+        local v=C.safe(LoGetVectorVelocity)
+        local gs=(type(v)=="table" and C.num(v.x) and C.num(v.z)) and math.sqrt(v.x*v.x+v.z*v.z) or -1
+        parts[#parts+1]=string.format("@P\nPOS1 %.3f 1 %.1f %.1f %.5f %.1f %.1f\nEND %.3f\n",now,pos.x,pos.z,self.Heading,C.num(pos.y,0),gs,now)
+    else
+        parts[#parts+1]=string.format("@P\nPOS1 %.3f 0 0 0 0 0 -1\nEND %.3f\n",now,now)
+    end
     parts[#parts+1]=string.format("F15DL2END %.3f\n",now)
     local file=io.open(path,"w")
     if file then file:write(table.concat(parts));file:close() end
@@ -136,5 +166,5 @@ function LuaExportStop()
     end
 end
 local scan_min=tonumber(user.scan_min) -- clamped the same way in export/world.lua
-C.log(log and log.INFO,"F-15C DL export hook installed v1.1.0"..(user.world==false and " (world scan off by export_user.lua)" or "")
+C.log(log and log.INFO,"F-15C DL export hook installed v2.0.0"..(user.world==false and " (world scan off by export_user.lua)" or "")
     ..(scan_min and string.format(" (world scan at least every %g s)",math.max(1,math.min(60,scan_min))) or ""))

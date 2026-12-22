@@ -26,7 +26,7 @@ local geo=dofile(scripts..'Indicator/mpcd_geometry.lua')
 local LEFT,RIGHT,UP,DOWN=32407,32408,32409,32410
 local LEFT_H,RIGHT_H,UP_H,DOWN_H=32417,32418,32419,32420
 local seen={};for _,c in ipairs(listened) do seen[c]=true end
-check('listens to 32400-32414 and held arrows 32417-32420',#listened==19 and seen[32414] and seen[32417] and seen[32420])
+check('listens to 32400-32414, held arrows 32417-32420, formats / map 32421-32426 and PACS buttons 32450-32469',#listened==45 and seen[32414] and seen[32417] and seen[32420] and seen[32426] and seen[32450] and seen[32469])
 check('0.9.x calibration .txt ignored (zero offsets)',PARAMS.F15DL_CAL_DX==0 and PARAMS.F15DL_CAL_DY==0)
 check('built size = cockpit-model size',near(PARAMS.F15DL_CAL_W_MM,geo.width*1000,1e-6) and near(PARAMS.F15DL_CAL_H_MM,geo.height*1000,1e-6))
 -- Outside CAL nothing moves.

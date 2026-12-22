@@ -2,7 +2,15 @@
 local M={}
 M.WRITEDIR=os.getenv('F15_WRITEDIR') or (os.getenv('F15_ROOT') or '..')..'/sim/savedgames/DCS/'
 package.preload['lfs']=function()
-    return {writedir=function() return M.WRITEDIR end}
+    return {writedir=function() return M.WRITEDIR end,
+        currentdir=function() return os.getenv('F15_GAMEDIR') or '.' end,
+        attributes=function(path,what)
+            local f=io.open(path,'rb')
+            if not f then return nil end
+            f:close()
+            if what=='mode' then return 'file' end
+            return {mode='file'}
+        end}
 end
 M.logs={}
 log={INFO=1,WARNING=2,ERROR=3,write=function(tag,level,msg)

@@ -2,9 +2,11 @@
 seen on a monitor: 1600x1000 view, 80 degree horizontal field of view, mrad on
 the gnomonic plane (x = 1000 tan). Grey dots: where the aircraft really are
 (truth file from sim_hmd.lua), to show that the symbols sit on them.
-The symbology is added to the sky, as DCS draws additive elements (light on
-the scene, never darker); luminosity above 255 cannot show on a normal
-image and is drawn as 255. HMD_BG=day: a bright daytime sky with haze.
+Additive elements (1.x, hmd_config blend = 1) are added to the sky as light
+(never darker; luminosity above 255 drawn as 255); solid ones (2.0 default,
+additive_alpha false) are painted over it in order with their alpha, the dark
+edge tree first. HMD_BG=day: a bright daytime sky with haze; HMD_BG=<image
+file>: that picture as the background (with HMD_FOV set to its field of view).
 
 usage: python3 -I render_hmd.py hmd_elements.json params.json truth.json out.png "title"
 """
@@ -30,12 +32,16 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
     w, h = W * SS, H * SS
     f_px = (w / 2) / math.tan(math.radians(FOV / 2))
     sky = Image.new("RGB", (w, h))
-    if os.environ.get("HMD_BG") == "day":
+    bg = os.environ.get("HMD_BG", "")
+    if bg and os.path.isfile(bg):
+        stops = []
+        sky = Image.open(bg).convert("RGB").resize((w, h), Image.LANCZOS)
+    elif bg == "day":
         stops = [(0.0, (96, 150, 214)), (0.55, (168, 198, 232)), (0.72, (224, 232, 240)), (1.0, (200, 206, 196))]
     else:
         stops = [(0.0, (28, 52, 92)), (1.0, (120, 150, 185))]
     sd = ImageDraw.Draw(sky)
-    for y in range(h):
+    for y in range(h if stops else 0):
         t = y / (h - 1)
         for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
             if t0 <= t <= t1:
@@ -44,6 +50,8 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
                 break
     img = Image.new("RGB", (w, h))  # the symbology's light, added to the sky at the end
     draw = ImageDraw.Draw(img, "RGBA")
+    solid = Image.new("RGBA", (w, h), (0, 0, 0, 0))  # solid elements, painted in order
+    sdraw = ImageDraw.Draw(solid, "RGBA")
     cx, cy = w / 2, h / 2
 
     def to_px(x, y):  # mrad -> pixels
@@ -92,14 +100,26 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
             return (N[0] * x + N[1] * y + N[4], N[2] * x + N[3] * y + N[5])
 
         col = e.get("color")
-        if col:  # light emitted: rgb x luminosity (at most 255 on an image)
+        add = e.get("additive_alpha", True) is not False
+        if col and add:  # light emitted: rgb x luminosity (at most 255 on an image)
             k = min(col[3], 255) / 255.0
             col = (int(col[0] * k), int(col[1] * k), int(col[2] * k), 255)
+        elif col:  # solid: colour with its opacity
+            col = (int(col[0]), int(col[1]), int(col[2]), int(min(col[3], 255)))
         if e["kind"] == "ceMeshPoly":
             verts = [to_px(*apply(v[0], v[1])) for v in e["vertices"]]
             idx = e["indices"]
-            for i in range(0, len(idx), 3):
-                draw.polygon([verts[idx[i]], verts[idx[i + 1]], verts[idx[i + 2]]], fill=tuple(col))
+            if add:
+                for i in range(0, len(idx), 3):
+                    draw.polygon([verts[idx[i]], verts[idx[i + 1]], verts[idx[i + 2]]], fill=tuple(col))
+            else:  # one layer per element, so its own triangles do not stack their alpha
+                layer = Image.new("L", (w, h), 0)
+                ld = ImageDraw.Draw(layer)
+                for i in range(0, len(idx), 3):
+                    ld.polygon([verts[idx[i]], verts[idx[i + 1]], verts[idx[i + 2]]], fill=255)
+                mask = layer.point(lambda v: v * col[3] // 255)
+                solid.paste(Image.new("RGBA", (w, h), col[:3] + (255,)), (0, 0), mask) if col[3] == 255 else \
+                    solid.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", (w, h), col[:3]).split(), mask)))
             drawn += 1
         elif e["kind"] == "ceStringPoly" and text_value:
             hmrad = e["stringdefs"][0] / SCALE
@@ -115,7 +135,10 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
             tmp = Image.new("RGBA", (int(r + 4), int(btm + 4)), (0, 0, 0, 0))
             ImageDraw.Draw(tmp).text((0, 0), text_value, font=f, fill=tuple(col))
             tmp = tmp.resize((max(1, int(tmp.width * xscale)), tmp.height), Image.LANCZOS)
-            img.paste(tmp, (int(ox - l * xscale), int(oy)), tmp)
+            if add:
+                img.paste(tmp, (int(ox - l * xscale), int(oy)), tmp)
+            else:
+                solid.alpha_composite(tmp, (max(0, int(ox - l * xscale)), max(0, int(oy))))
             drawn += 1
         for ch in children.get(e["name"], []):
             visit(ch, N)
@@ -124,6 +147,7 @@ def main(elements_path, params_path, truth_path, out_path, title=""):
         visit(root, (1, 0, 0, 1, 0, 0))
     light = np.asarray(img, dtype=np.uint16)
     img = Image.fromarray(np.minimum(np.asarray(sky, dtype=np.uint16) + light, 255).astype(np.uint8))
+    img = Image.alpha_composite(img.convert("RGBA"), solid).convert("RGB")
     draw = ImageDraw.Draw(img, "RGBA")
     for t in truth:
         x, y = to_px(t["x"], t["y"])

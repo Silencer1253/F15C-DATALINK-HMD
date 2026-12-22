@@ -72,7 +72,12 @@ function M.build(self,now,ctx)
                 if id and id>0 then key=tostring(id)
                 else key=string.format('S:%.1f:%.4f',t.distance,t.fim);id=synthetic;synthetic=synthetic-1 end
                 local p=type(t.position)=='table' and t.position.p
-                local course=C.num(t.course) and C.wrap180(math.deg(t.course-heading)) or -999
+                -- course from the record's velocity (its 'course' field reads
+                -- about 90 degrees off in FC3), else that field
+                local v=t.velocity
+                local vx,vz=type(v)=='table' and C.num(v.x),type(v)=='table' and C.num(v.z)
+                local tc=(vx and vz and vx*vx+vz*vz>400) and C.atan2(vz,vx) or C.num(t.course)
+                local course=tc and C.wrap180(math.deg(tc-heading)) or -999
                 local lock=(t==ctx.primary and 1) or locked[id] or (is_lock_list and 2 or 0)
                 add(id,classify(ctx.own_side,C.num(t.CoalitionID),nil,nil),math.deg(t.fim),t.distance,
                     type(p)=='table' and p.y or nil,course,lock,1,key,{record=t})

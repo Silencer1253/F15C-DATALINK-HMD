@@ -1,0 +1,28 @@
+F-15J IEWS cockpit mod - used in F-15C DL with the author's permission
+=====================================================================
+
+Author: Misuta-T (https://atd-x.com/)
+
+Files in SavedGames/Mods/tech/F15C_DL taken from the F-15J IEWS mod:
+
+  Shapes/F15C_DL_IEWS.edm        F-15J-IEWS.edm with 20 connector boxes added
+                                 for the clickable PACS buttons (PACS-button-1..20),
+                                 and two texture names of the MFD material changed:
+                                 f2_cockpit_mfd_ilm / f2_cockpit_mfd_roughmet, which
+                                 the mod does not include, now point at
+                                 F15DL_IEWS_MFD_ILM.png / F15DL_IEWS_MFD_RoughMet.png,
+                                 made for this plugin (black; and the values of the
+                                 mod's 15J_CMFD_rgh.png). Nothing else is changed.
+  Shapes/F15C_DL_IEWS_HUDF.edm,
+  Shapes/F15C_DL_PACS_HUDF.edm   the same two models plus the plugin's own HUD
+                                 filter sheet (option HUD filter, default on);
+                                 nothing of the IEWS model is changed further.
+  Shapes/F15C_DL_PACS.edm        the 20 connector boxes alone (used when the
+                                 stock TEWS display is selected in the options).
+  Textures/IEWS_MFD.png          IEWS_MFD.dds of the mod, stored losslessly as PNG.
+  Textures/F15MJ_Glass.png       unchanged.
+  Textures/15J_Grass_RoughMet.png unchanged.
+
+The map on the TSD follows the chart map of the F15 DL 1.2 build (a
+modified build of F-15C DL by a friend of the author), used with
+permission.

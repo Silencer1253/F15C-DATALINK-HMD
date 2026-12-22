@@ -1,11 +1,11 @@
 F-15C DL
-Version: 1.1.0
-Packaged: 2026-12-12
+Version: 2.0.0
+Packaged: 2026-12-22
 Supported aircraft: Flaming Cliffs F-15C only
 Project page: https://github.com/Silencer1253/F15C-DATALINK-HMD
 Derived from: MiG-29S SA 0.9.4 (same export -> cockpit device -> 3D overlay design)
-Contents: F-15E style SIT page on the PACS (MPCD) display - own radar and datalink contacts, SAM/ship threat rings, route, bullseye and bearing/range readouts, radar cursor (TDC) with altitude coverage; helmet display (HMD) in the Modern F-15E A/A layout - world-fixed contacts, TD box, locator arrow, flight data, missile range scale from FC3's launch zone with the HUD's scale, TWS volley stepping, estimated missile times; CMD/PowerShell installer with backup and rollback
-Changes in 1.1.0: HMD 1.3 times larger with 1.8 mrad lines; the green of ED's F-16C HUD (2, 255, 20) at luminosity 385 for lines; size, colour and brightness settable in hmd_user.lua; range scale top = the radar's range setting as on the HUD (10 NM with an AIM-9); missile times no longer given up at 120 s for long shots inside RAERO; more range-scale logging
-Upgrade from 1.0.0 or 0.9.x: run this package's Uninstall.cmd, then Install.cmd (key bindings, alignment file and *_user.lua files are kept)
+Contents: PACS (MPCD) with clickable buttons and three F-15E style formats - SIT (own radar and datalink contacts, SAM/ship threat rings, route, bullseye, radar cursor), TSD (the SIT symbols over the theatre's own DCS raster charts, read at run time) and ARMT (stores per station); upper-left VSD (BMS-look housing; FC3's radar picture with a datalink layer, or the plugin's own F-15C VSD); upper-right IEWS display (F-15J IEWS mod by Misuta-T, with permission) with F-15E style RWR, ADI and ENG pages; helmet display (HMD) in the Modern F-15E A/A layout; options page (IEWS or stock TEWS, map on/off, VSD, HUD filter); CMD/PowerShell installer with backup and rollback
+Changes in 2.0.0: see CHANGELOG.md
+Upgrade from 1.x or 0.9.x: run this package's Uninstall.cmd, then Install.cmd (key bindings, alignment file and *_user.lua files are kept); disable the original F-15J IEWS mod if installed
 Full change history: CHANGELOG.md on the project page
 Installer revision: 1 (CMD + PowerShell; no EXE in this package)

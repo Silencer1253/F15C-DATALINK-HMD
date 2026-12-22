@@ -1,5 +1,5 @@
 -- Reads the radar section (10 Hz). The SIT shows the two scan-limit lines
--- from ownship out to half the selected range (F-15E style; none in STT), the
+-- from ownship out to the range circle (F-15E style; none in STT), the
 -- radar acquisition cursor (TDC) where it lies on the SIT in RWS/TWS with the
 -- altitude coverage beside it (thousands of feet: top over bottom, as on the
 -- radar display), and a ring on the track next to the cursor.
@@ -52,9 +52,13 @@ function M.project(view,range_nm)
     map_param:set(row and row[18] or 0)
     if not row or row[2]~=1 then hide_cursor();return end
     if row[6]==1 then
-        local half=range_nm*1852/2
+        -- 2.0: out to the range circle (radius cfg.compass about the display
+        -- centre, F-15E style), never beyond the selected range
+        local R=cfg.compass
         for _,s in ipairs({{left,row[7]},{right,row[9]}}) do
-            local x,y=G.project(view,s[2],half)
+            local sa,ca=math.sin(s[2]),math.cos(s[2])
+            local t=-view.oy*ca+math.sqrt(math.max(0,R*R-(view.oy*sa)^2))
+            local x,y=G.project(view,s[2],math.min(range_nm*1852,t/view.k))
             G.line(s[1],view.ox,view.oy,x,y)
         end
     end

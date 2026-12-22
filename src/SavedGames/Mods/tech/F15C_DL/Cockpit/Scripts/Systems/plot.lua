@@ -10,6 +10,11 @@ function G.view(range_nm,decentered)
     local oy=decentered and -cfg.decenter or 0
     return {ox=0,oy=oy,k=(cfg.compass-oy)/(range_nm*1852)}
 end
+-- TSD (2.0): the scale does not change with DCTR (the map has one tile set
+-- per range): range = ownship to the range ring of radius cfg.compass.
+function G.view_tsd(range_nm,decentered)
+    return {ox=0,oy=decentered and -cfg.decenter or 0,k=cfg.compass/(range_nm*1852)}
+end
 function G.project(view,bearing_rad,distance_m)
     local r=distance_m*view.k
     return view.ox+r*math.sin(bearing_rad),view.oy+r*math.cos(bearing_rad),r

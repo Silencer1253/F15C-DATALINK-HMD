@@ -24,10 +24,10 @@ if (Test-Path -LiteralPath $receiptPath) {
     return
 }
 # Input tables shipped by earlier F15DL releases (0.9.0; 0.9.1/0.9.2;
-# 0.9.3/0.9.4; 0.9.5/0.9.6). One of these at a target path, e.g. copied there
-# by hand, is replaced, and the uninstaller removes it again instead of
-# restoring it.
-$knownOldTables = @('95b302d0220e84ab0c0d19ffa6884138201dc78a5a6e4ce0f5dea83a5948b1b6','15dce01d3ef0c48914a399391d103d67ec74c6e0584b13ea651f90d9de7e90a1','22268b88bb6f050de0b8b01bb7f548e4026279f4c508bd20ac70c92d22613609','90a6c194bc19b3bfe2e94c1ea3672688807188b73e0d60f7fa79d6c9a06494ed')
+# 0.9.3/0.9.4; 0.9.5/0.9.6; 0.9.7-1.1.0). One of these at a target path, e.g.
+# copied there by hand, is replaced, and the uninstaller removes it again
+# instead of restoring it.
+$knownOldTables = @('95b302d0220e84ab0c0d19ffa6884138201dc78a5a6e4ce0f5dea83a5948b1b6','15dce01d3ef0c48914a399391d103d67ec74c6e0584b13ea651f90d9de7e90a1','22268b88bb6f050de0b8b01bb7f548e4026279f4c508bd20ac70c92d22613609','90a6c194bc19b3bfe2e94c1ea3672688807188b73e0d60f7fa79d6c9a06494ed','f73955f10279b6d9b9f9fbbdeda5d6c4fb79949dea337826b056f8caeda1e36e')
 # Preflight every input conflict before making any changes.
 $payload = @($package.files | Where-Object { $_.path.StartsWith('SavedGames/') })
 foreach ($entry in $payload) {
@@ -37,7 +37,7 @@ foreach ($entry in $payload) {
     if ($relative.StartsWith('InputCommands/') -and (Test-Path -LiteralPath $target)) {
         $existing = Get-F15Hash $target
         if ($existing -ne $entry.sha256 -and $knownOldTables -notcontains $existing) {
-            throw "Custom input commands already exist: $target . No files changed. Merge the nineteen F15DL commands using the manual instructions."
+            throw "Custom input commands already exist: $target . No files changed. Merge the twenty-eight F15DL commands using the manual instructions."
         }
     }
 }
@@ -95,6 +95,7 @@ try {
 Write-Host ('Installed F-15C DL ' + $package.version)
 Write-Host ('Profile: ' + $dcsProfile)
 Write-Host ('Backups: ' + $backup)
-Write-Host 'Start DCS, choose the F-15C, and bind the "F-15C DL MPCD SIT" and "F-15C DL HMD" commands.'
+Write-Host 'Start DCS, choose the F-15C, and bind the "F-15C DL MPCD SIT", "F-15C DL HMD" and "F-15C DL IEWS" commands (the display buttons can also be clicked).'
 Write-Host 'First flight: check that the SIT page covers the PACS glass; alignment is rarely needed (see the guide, section 4).'
+Write-Host 'If the original F-15J IEWS mod is installed, disable it: this mod brings its own IEWS display (see the guide, section 5).'
 Write-Host 'Existing Quaggles versions are preserved. No autoexec.cfg or extra API permissions are installed.'

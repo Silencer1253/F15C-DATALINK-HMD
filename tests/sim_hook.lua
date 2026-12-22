@@ -2,7 +2,7 @@
 -- Checks: the mission is read once per mission and only 15 s after the start
 -- (not while a multiplayer client is still synchronising), file format, both
 -- mission-table shapes, missing bullseye, no mission, errors contained, stop
--- before the read cancels it, clear on stop.
+-- before the read cancels it, clear on stop; the terrain marker (2.0).
 local S=dofile((os.getenv('F15_ROOT') or '..')..'/tests/stub_common.lua')
 local hook=S.WRITEDIR..'Scripts/Hooks/F15DL_bullseye.lua'
 local out=S.WRITEDIR..'Logs/F15DL_bullseye_v1.txt'
@@ -84,6 +84,21 @@ DCS.isMultiplayer=function() error('boom') end
 handler.onSimulationStop();handler.onSimulationStart()
 check('session: an error counts as multiplayer',S.read(ses)=='F15SES1 1 0\n')
 handler.onSimulationStop()
+-- 2.0: terrain marker for the TSD map, written when a mission starts loading
+local ter=S.WRITEDIR..'Logs/F15DL_terrain_v1.txt'
+mission={mission={theatre='Caucasus',coalition={}}}
+check('terrain callback present',type(handler.onMissionLoadBegin)=='function')
+handler.onMissionLoadBegin()
+check('terrain marker: theatre and game folder',S.read(ter)=='F15TER1\nCaucasus\n'..(os.getenv('F15_GAMEDIR') or '.')..'\n')
+mission={theatre='Syria'}
+handler.onMissionLoadBegin()
+check('terrain marker: top-level theatre',S.read(ter)=='F15TER1\nSyria\n'..(os.getenv('F15_GAMEDIR') or '.')..'\n')
+mission={mission={}}
+handler.onMissionLoadBegin()
+check('terrain marker: no theatre -> no (stale) file',S.read(ter)==nil)
+DCS.getCurrentMission=function() error('boom') end
+check('terrain marker: error contained',pcall(handler.onMissionLoadBegin) and S.read(ter)==nil)
+DCS.getCurrentMission=function() return current() end
 check('no net.dostring_in use',#forbidden==0)
 -- the hook source must not reference unsafe APIs at all
 local src=S.read(hook):gsub('%-%-[^\n]*','') -- code only, comments removed

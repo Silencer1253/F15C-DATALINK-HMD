@@ -40,11 +40,28 @@ end
 -- Append a parameter and return its zero-based index.
 function L.param(params,name) params[#params+1]=name;return #params-1 end
 
+-- Stencil (2.0): while L.clip holds a level, new elements are drawn only
+-- where the stencil has that level (see L.stencil).
+L.clip=nil
 local function base(e,name,parent,pos,params,controllers)
     e.name=name;e.parent_element=parent;e.collimated=false
     if pos then e.init_pos=pos end
     if params and #params>0 then e.element_params=params;e.controllers=controllers end
     L.count=L.count+1
+end
+local function clip(e)
+    if L.clip then e.h_clip_relation=h_clip_relations.COMPARE;e.level=L.clip
+    else e.h_clip_relation=h_clip_relations.NULL end
+end
+-- Invisible mesh that writes the stencil: relation REWRITE_LEVEL (set the
+-- level), INCREASE_IF_LEVEL / DECREASE_IF_LEVEL (step it where it equals level).
+function L.stencil(name,parent,verts,indices,relation,level,params,controllers,pos_du)
+    local e=CreateElement 'ceMeshPoly'
+    base(e,name,parent,pos_du and {L.m(pos_du[1]),L.m(pos_du[2]),0} or nil,params,controllers)
+    e.primitivetype='triangles';e.vertices=verts;e.indices=indices;e.material=L.mat({255,255,255,255})
+    e.blend_mode=blend_mode.IBM_NO_WRITECOLOR;e.change_opacity=false
+    e.h_clip_relation=relation;e.level=level
+    Add(e)
 end
 function L.node(name,parent,pos_du,params,controllers)
     local e=CreateElement 'ceSimple'
@@ -69,7 +86,7 @@ function L.mesh(name,parent,verts,indices,color,params,controllers,opaque)
     local e=CreateElement 'ceMeshPoly'
     base(e,name,parent,nil,params,controllers)
     e.primitivetype='triangles';e.vertices=verts;e.indices=indices;e.material=L.mat(color)
-    e.additive_alpha=not opaque;e.h_clip_relation=h_clip_relations.NULL
+    e.additive_alpha=not opaque;clip(e)
     Add(e)
 end
 -- Segments {x1,y1,x2,y2} in DU -> quads of the given width (metres).
@@ -126,6 +143,13 @@ function L.dotted_circle(cx,cy,r,dashes)
     end
     return s
 end
+-- Filled disc as triangles (metres), for stencil masks.
+function L.disc(r_du,n)
+    local verts,indices={{0,0}},{}
+    for i=0,n-1 do local a=2*math.pi*i/n;verts[#verts+1]={L.m(r_du*math.sin(a)),L.m(r_du*math.cos(a))} end
+    for i=1,n do indices[#indices+1]=0;indices[#indices+1]=i;indices[#indices+1]=i%n+1 end
+    return verts,indices
+end
 function L.polygon(points)
     local s={}
     for i=1,#points do local a,b=points[i],points[i%#points+1];s[#s+1]={a[1],a[2],b[1],b[2]} end
@@ -156,8 +180,14 @@ L.CHAR_W=0.30
 L.PASSES={{-0.00006,0.40},{0.00006,0.40},{0,1}}
 L.PASSES_LIGHT={{0.00005,0.40},{0,1}}
 L.PASS_ONE={{0,1}}
+-- Text scale (2.0): every text size passed in is multiplied by L.TS (1 by
+-- default; the PACS page sets it from config pacs_text so its text reads as
+-- large as the HUD's). Side-rail legends (vertical letters) use L.TS_SIDE,
+-- capped so that stacks on neighbouring buttons stay apart.
+L.TS=1
+L.TS_SIDE=nil
 function L.text(name,parent,x,y,size_du,color,alignment,value,format,params,controllers,passes)
-    local h=L.m(size_du)
+    local h=L.m(size_du*L.TS)
     local defs={h,h*L.CHAR_W,0,0}
     for k,pass in ipairs(passes or L.PASSES) do
         local e=CreateElement 'ceStringPoly'
@@ -165,7 +195,7 @@ function L.text(name,parent,x,y,size_du,color,alignment,value,format,params,cont
         e.material=L.font(L.alpha(color,math.floor(color[4]*pass[2])))
         e.alignment=alignment or 'LeftCenter';e.stringdefs=defs
         if format then e.formats={format} else e.value=value end
-        e.additive_alpha=true;e.h_clip_relation=h_clip_relations.NULL
+        e.additive_alpha=true;clip(e)
         Add(e)
     end
 end
@@ -183,7 +213,7 @@ function L.br_text(name,parent,x_dash,y,size_du,color,bparam,rparam,gates)
 end
 -- Vertical legend: one character per line, centred on (x, y_centre).
 function L.vtext(name,parent,x,y_centre,label,size_du,color,gates)
-    local step=size_du*1.12
+    local step=size_du*L.TS*1.12
     local top=y_centre+step*(#label-1)/2
     local params,controllers=L.gate(gates)
     for i=1,#label do
@@ -191,5 +221,36 @@ function L.vtext(name,parent,x,y_centre,label,size_du,color,gates)
         if ch~=' ' then L.text(name..'_'..i,parent,x,top-(i-1)*step,size_du,color,'CenterCenter',ch,nil,params,controllers,L.PASSES_LIGHT) end
     end
     return step*#label
+end
+-- Button legend (2.0). Side buttons (|x| > 0.8): letters stacked vertically;
+-- top / bottom buttons: one horizontal line. gates: when it shows;
+-- box_gates: when it is boxed.
+L.LEGEND=0.046
+function L.legend(name,parent,x,y,label,gates,box_gates,color)
+    color=color or L.WHITE
+    local w,h
+    if math.abs(x)>0.8 then
+        local ts=L.TS
+        L.TS=math.min(L.TS,L.TS_SIDE or L.TS)
+        local k=L.LEGEND*L.TS/0.046
+        local span=L.vtext(name,parent,x,y,label,L.LEGEND,color,gates)
+        w,h=0.034*k,span/2+0.012*k
+        L.TS=ts
+    else
+        local k=L.LEGEND*L.TS/0.046
+        -- top / bottom row legends sit at the glass edge: a larger one moves
+        -- inward so its box stays on the glass
+        if math.abs(y)>0.9 and k>1 then y=y-(y>0 and 1 or -1)*0.034*(k-1) end
+        local p,c=L.gate(gates)
+        L.text(name,parent,x,y,L.LEGEND,color,"CenterCenter",label,nil,p,c,L.PASSES_LIGHT)
+        w,h=#label*L.LEGEND*L.TS*0.36+0.022*k,0.034*k
+    end
+    if box_gates then
+        local list={}
+        for _,g in ipairs(gates or {}) do list[#list+1]=g end
+        for _,g in ipairs(box_gates) do list[#list+1]=g end
+        local p,c=L.gate(list)
+        L.line(name.."_BOX",parent,L.box(x,y,w,h),color,p,c,{nohalo=true})
+    end
 end
 return L

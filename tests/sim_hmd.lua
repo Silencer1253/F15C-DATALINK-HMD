@@ -121,7 +121,9 @@ local payload_base=LoGetPayloadInfo
 -- W.fired AIM-120 launched from stations 3, 4, ... (their counts at 0).
 function LoGetPayloadInfo()
     local p=payload_base();p.CurrentStation=W.station
-    for i=3,2+(W.fired or 0) do p.Stations[i].count=0 end
+    -- each launch empties the next AIM-120 station (3, 4, 8, 9 in the scenario)
+    local left=W.fired or 0
+    for _,st in ipairs(p.Stations) do if left>0 and st.weapon and st.weapon.level4==100 then st.count=0;left=left-1 end end
     return p
 end
 
@@ -292,8 +294,8 @@ check('A: 304 (datalink only) hostile triangle, dotted, 70 NM, 33 kft',s304 and 
 check('A: exactly these two contacts inside 15 deg (301 is the TD box)',#list==2)
 check('A: data blocks on (looking 28 deg off the nose)',P('BLK')==1 and P('WORLD')==1 and P('ON')==1)
 check('A: aircraft heading 064 mag, LOS heading 036 mag',P('HDG')==64 and P('LOS')==36)
-check('A: IAS 300, AOA 4.2, ALT 25 + 000 (F-15E split), M 0.87, G 1.3 (max 1.3), A4C (AIM-120C x4), ASE circle solid with the lock, no cross',
-    P('IAS')==300 and P('AOA')==4.2 and P('ALTLOW')==0 and P('ALTK')==25 and P('ALTH')==0 and P('MACH')==0.87
+check('A: IAS 300, AOA 14.2 (4.2 deg in cockpit units, as the HUD), ALT 25 + 000 (F-15E split), M 0.87, G 1.3 (max 1.3), A4C (AIM-120C x4), ASE circle solid with the lock, no cross',
+    P('IAS')==300 and math.abs(P('AOA')-14.2)<1e-9 and P('ALTLOW')==0 and P('ALTK')==25 and P('ALTH')==0 and P('MACH')==0.87
     and P('G')==1.3 and P('GMAX')==1.3 and P('WSEL')==3 and P('WCNT')==4 and P('WVAR')==2 and P('ASE')==2 and P('CROSS')==0)
 check('A: target range and closure block (34.x NM, 933 kt)',P('TGT')==1 and P('TRNG')>33 and P('VC')==933)
 check('A: radar mode TWS',P('MODE')==2)
@@ -577,12 +579,12 @@ do
     check(string.format('volley: before launch the time line shows the time of flight (%.0f SEC, steady), ASE circle solid',P('TOF')),
         P('TOFM')==1 and P('TOF')>20 and P('TOF')<120 and P('ASE')==2)
     local d=function(id) local o,p=own_pos(),obj_pos(id);return math.sqrt((p.x-o.x)^2+(p.z-o.z)^2)/1852 end
-    -- FC3 moves CurrentStation on to the next loaded AIM-120 station.
+    -- FC3 moves CurrentStation on to the next loaded AIM-120 station (3, 4, 8, 9).
     W.fired=1;W.station=4;frames(40)
     check(string.format('volley: launch 1 at 301 -> TD box / range scale on 302 (TRNG %.1f, 302 at %.1f NM)',P('TRNG'),d(302)),math.abs(P('TRNG')-d(302))<0.1)
-    W.fired=2;W.station=5;frames(40)
+    W.fired=2;W.station=8;frames(40)
     check(string.format('volley: launch 2 at 302 -> on 303 (TRNG %.1f, 303 at %.1f NM), beyond its RAERO 25 NM: no time of flight',P('TRNG'),d(303)),math.abs(P('TRNG')-d(303))<0.1 and P('TOFM')==0)
-    W.fired=3;W.station=6;frames(40)
+    W.fired=3;W.station=9;frames(40)
     check(string.format('volley: launch 3 at 303 -> back on 301 (TRNG %.1f), time to impact %.0f SEC flashing, time to active T %.0f',P('TRNG'),P('TOF'),P('TTA')),
         math.abs(P('TRNG')-d(301))<0.1 and P('TOFM')==2 and P('TOF')>0 and P('TTA')>0 and P('TTA')<P('TOF'))
     check(string.format('volley: the TD box (301) carries its time to impact below (%.0f s) and the shoot cue',P('TD_T')),P('TD_V')==1 and math.abs(P('TD_T')-P('TOF'))<=1 and P('TD_TA')==0 and P('TD_SH')==1)

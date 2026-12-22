@@ -1,0 +1,16 @@
+-- Command numbers of the F-15C DL cockpit devices: key binds (InputCommands)
+-- and the clickable display buttons (clickabledata.lua).
+-- 110 PACS (SIT / TSD / ARMT):  32400-32414, 32417-32427, PACS buttons 32450-32469
+-- 111 HMD:                      32440-32443
+-- 112 IEWS display (RWR / ADI / ENG): 32470-32473, display buttons 32480-32499
+return {
+    TOGGLE=32400, PAGE=32401, RANGE_CYCLE=32402, RANGE_UP=32403, RANGE_DOWN=32404,
+    CAL_MODE=32405, CAL_ITEM=32406, CAL_LEFT=32407, CAL_RIGHT=32408, CAL_UP=32409, CAL_DOWN=32410,
+    CAL_SAVE=32411, CAL_RESET=32412, THREATS=32413, CENTER=32414,
+    CAL_LEFT_HOLD=32417, CAL_RIGHT_HOLD=32418, CAL_UP_HOLD=32419, CAL_DOWN_HOLD=32420,
+    FMT_ARMT=32421, FMT_SIT=32422, FMT_TSD=32423, FMT_NEXT=32424,
+    MAP=32425, MAP_BRT=32426,
+    PB=32449,           -- PACS push button n (1-20) = PB + n
+    IEWS_RWR=32470, IEWS_ADI=32471, IEWS_NEXT=32472, IEWS_ENG=32473,
+    RB=32479,           -- IEWS display button n (1-20) = RB + n
+}

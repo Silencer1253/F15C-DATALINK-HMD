@@ -526,7 +526,9 @@ end
 
 local function blocks_update()
     local v=read("getIndicatedAirSpeed");if v then ias:set(math.floor(v*1.943844+0.5)) end
-    v=read("getAngleOfAttack");if v then aoa:set(math.floor(v*DEG*10+0.5)/10) end
+    -- AOA in F-15 cockpit units, as the HUD and the AOA gauge show it
+    -- (DCS F-15C: units = degrees + 10)
+    v=read("getAngleOfAttack");if v then aoa:set(math.floor((v*DEG+10)*10+0.5)/10) end
     v=read("getBarometricAltitude")
     if v then
         -- Thousands large, the rest small (18680 = 18 + 680); under 1000 ft one number.

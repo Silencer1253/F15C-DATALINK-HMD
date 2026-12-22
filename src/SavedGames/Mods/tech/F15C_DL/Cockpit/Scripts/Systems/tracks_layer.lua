@@ -49,6 +49,9 @@ function M.read(dt,text)
     if age>1 then rows={};source:set(-1) end
     age_param:set(math.min(age,999))
 end
+-- The rows of the last good track section and their source (1 WORLD, 0
+-- own sensor, -1 none), for the VSD (Systems/vsd_layer.lua).
+function M.rows() return rows,source:get() end
 function M.project(view)
     local n,visible=0,0
     lock.ON:set(0)

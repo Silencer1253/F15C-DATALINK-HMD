@@ -17,11 +17,14 @@ local rows={
 for i,row in ipairs(rows) do
     L.value_text("F15DL_DIAG_"..row[1],D,-0.82,0.70-(i-1)*0.115,0.052,L.GREEN,"LeftCenter",row[2],row[3],{})
 end
-local ages={{"AGE_T","TRK %.1f","F15DL_AGE_T"},{"AGE_S","STS %.1f","F15DL_AGE_S"},{"AGE_R","RDR %.1f","F15DL_AGE_R"},{"AGE_H","THR %.1f","F15DL_AGE_H"}}
+local ages={{"AGE_T","TRK %.1f","F15DL_AGE_T"},{"AGE_S","STS %.1f","F15DL_AGE_S"},{"AGE_R","RDR %.1f","F15DL_AGE_R"},{"AGE_H","THR %.1f","F15DL_AGE_H"},
+    {"AGE_A","ARM %.1f","F15DL_AGE_A"},{"AGE_P","POS %.1f","F15DL_AGE_P"}}
 L.text("F15DL_DIAG_AGES",D,0.20,0.70,0.052,L.WHITE,"LeftCenter","FILE AGE S")
 for i,row in ipairs(ages) do
     L.value_text("F15DL_DIAG_"..row[1],D,0.20,0.585-(i-1)*0.115,0.052,L.WHITE,"LeftCenter",row[2],row[3],{})
 end
-L.value_text("F15DL_DIAG_CAL",D,0.20,0.01,0.052,L.CYAN,"LeftCenter","CAL X %.1f","F15DL_CAL_DX_MM",{})
-L.text("F15DL_DIAG_HINT",D,0,-0.90,0.042,L.GRAY,"CenterCenter","SRC 1 L16  0 RDR ONLY  -1 NO DATA")
+L.value_text("F15DL_DIAG_CAL",D,0.20,-0.105,0.052,L.CYAN,"LeftCenter","CAL X %.1f","F15DL_CAL_DX_MM",{})
+L.text("F15DL_DIAG_HINT",D,0,-0.84,0.042,L.GRAY,"CenterCenter","SRC 1 L16  0 RDR ONLY  -1 NO DATA")
+-- 2.0: PB 3 returns to SIT (the format row comes from pacs_menu.lua)
+L.legend("F15DL_DIAG_LEG",D,cfg.pb[3][1],cfg.pb[3][2],"DIAG",nil,{})
 end

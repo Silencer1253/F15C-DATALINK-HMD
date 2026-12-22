@@ -3,9 +3,14 @@
 -- Character heights are given in mrad as well and converted with GetScale(),
 -- because string sizes are not scaled by SetScale. Moving controllers take
 -- their parameters in mrad (multiplier GetScale()). Every element is
--- collimated (drawn at infinity: it stays on its target with either eye in VR)
--- and additive, like the HUD. Same element types and controllers as the MPCD
--- page, plus collimated = true.
+-- collimated (drawn at infinity: it stays on its target with either eye in VR).
+-- 2.0 (hmd_config blend = 0): half-transparent colour, alpha-blended over the
+-- view (not added as light), characters drawn twice side by side (bold).
+-- Optional edge (outline > 0, off by default): the page is then built twice,
+-- first as the edge (every line wider, every character four times a little
+-- off its place, in the edge colour; element names end in _OL), then the
+-- symbols. blend = 1: additive light as in 1.x. Same element types and
+-- controllers as the MPCD page, plus collimated = true.
 -- Size: every static position, shape, line width and character height given
 -- here is multiplied by L.K (hmd_config scale). Movers placed by the device
 -- in world angles (contacts, TD box) are not; head-fixed movers (the range
@@ -22,7 +27,18 @@ function L.setup(H)
     L.W=H.stroke
     L.C=H.color
     L.TC=H.text_color or H.color
+    L.ADD=H.blend==1
+    L.OW=(not L.ADD) and (H.outline or 0) or 0
+    L.OC=H.outline_color or {0,25,10,170}
+    L.BOLD=H.bold or 0
+    L.pass("main")
 end
+-- Build pass: "outline" (the edge, names + _OL) or "main".
+function L.pass(mode)
+    L.MODE=mode
+    L.SFX=(mode=="outline") and "_OL" or ""
+end
+function L.outlined() return L.OW>0 end
 function L.alpha(c,a) return {c[1],c[2],c[3],a} end
 -- Gate list {{param,lo,hi},...} -> element_params, controllers.
 function L.gate(list)
@@ -32,10 +48,16 @@ function L.gate(list)
 end
 function L.param(params,name) params[#params+1]=name;return #params-1 end
 
+local function copy(t)
+    if not t then return nil end
+    local o={}
+    for i,v in ipairs(t) do o[i]=type(v)=="table" and copy(v) or v end
+    return o
+end
 local function base(e,name,parent,pos,params,controllers)
-    e.name=name;e.parent_element=parent;e.collimated=true
+    e.name=name..L.SFX;e.parent_element=parent and parent..L.SFX;e.collimated=true
     if pos then e.init_pos=pos end
-    if params and #params>0 then e.element_params=params;e.controllers=controllers end
+    if params and #params>0 then e.element_params=copy(params);e.controllers=copy(controllers) end
     L.count=L.count+1
 end
 function L.node(name,parent,pos,params,controllers)
@@ -64,8 +86,9 @@ function L.mesh(name,parent,verts,indices,color,params,controllers)
     base(e,name,parent,nil,params,controllers)
     local v={}
     for i,p in ipairs(verts) do v[i]={p[1]*L.K,p[2]*L.K} end
+    if L.MODE=="outline" then color=L.OC end
     e.primitivetype='triangles';e.vertices=v;e.indices=indices;e.material=L.mat(color)
-    e.additive_alpha=true;e.h_clip_relation=h_clip_relations.NULL
+    e.additive_alpha=L.ADD;e.h_clip_relation=h_clip_relations.NULL
     Add(e)
 end
 -- Segments {x1,y1,x2,y2} (mrad) -> quads of the given width (mrad).
@@ -86,7 +109,9 @@ function L.stroke(segments,width)
     return verts,indices
 end
 function L.line(name,parent,segments,params,controllers,width,color)
-    local v,i=L.stroke(segments,width or L.W)
+    local w=width or L.W
+    if L.MODE=="outline" then w=w+2*L.OW end
+    local v,i=L.stroke(segments,w)
     L.mesh(name,parent,v,i,color or L.C,params,controllers)
 end
 -- Text; h = character height in mrad. value = fixed string, or nil with a
@@ -95,15 +120,30 @@ end
 -- (measured in 0.9.7, where 0.56 came out twice as wide as Arial); see
 -- the MPCD page's lib.lua.
 L.CHAR_W=0.30
-function L.text(name,parent,x,y,h,alignment,value,format,params,controllers,color)
+local function string_element(name,parent,x,y,h,alignment,value,format,params,controllers,color)
     local e=CreateElement 'ceStringPoly'
-    base(e,name,parent,{x*L.K,y*L.K,0},params,controllers)
+    base(e,name,parent,{x,y,0},params,controllers)
     local hs=h*L.K*L.S
-    e.material=L.font(color or L.TC)
+    e.material=L.font(color)
     e.alignment=alignment or 'LeftCenter';e.stringdefs={hs,hs*L.CHAR_W,0,0}
     if format then e.formats={format} else e.value=value end
-    e.additive_alpha=true;e.h_clip_relation=h_clip_relations.NULL
+    e.additive_alpha=L.ADD;e.h_clip_relation=h_clip_relations.NULL
     Add(e)
+end
+-- Positions in mrad x L.K; bold: two copies b apart (b = bold x height),
+-- the edge: four copies at the diagonals around them.
+function L.text(name,parent,x,y,h,alignment,value,format,params,controllers,color)
+    local X,Y=x*L.K,y*L.K
+    local b=L.BOLD*h*L.K
+    if L.MODE=="outline" then
+        local dx,dy=L.OW*L.K*0.8+b/2,L.OW*L.K*0.8
+        for k,o in ipairs({{-1,-1},{1,-1},{1,1},{-1,1}}) do
+            string_element(name.."_"..k,parent,X+o[1]*dx,Y+o[2]*dy,h,alignment,value,format,params,controllers,L.OC)
+        end
+        return
+    end
+    string_element(name,parent,X-b/2,Y,h,alignment,value,format,params,controllers,color or L.TC)
+    if b>0 then string_element(name.."_B",parent,X+b/2,Y,h,alignment,value,format,params,controllers,color or L.TC) end
 end
 function L.value_text(name,parent,x,y,h,alignment,format,param,gates,color)
     local params,controllers=L.gate(gates)

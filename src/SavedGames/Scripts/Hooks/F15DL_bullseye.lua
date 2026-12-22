@@ -10,9 +10,13 @@
 -- Logs/F15DL_session_v1.txt: "F15SES1 <multiplayer 0/1> <server 0/1>",
 -- written at the start and re-checked every 10 s; unknown counts as
 -- multiplayer.
+-- Logs/F15DL_terrain_v1.txt (2.0, for the TSD map): "F15TER1", the theatre
+-- name and the game folder, written when a mission starts loading, before
+-- the cockpit is built; the TSD reads that theatre's raster chart index.
 local lfs=require('lfs')
 local path=lfs.writedir()..'Logs/F15DL_bullseye_v1.txt'
 local session_path=lfs.writedir()..'Logs/F15DL_session_v1.txt'
+local terrain_path=lfs.writedir()..'Logs/F15DL_terrain_v1.txt'
 local DELAY=15
 local function record(message) if log and log.write then log.write('F15DL',log.INFO,message) end end
 local function clear() if os and os.remove then pcall(os.remove,path) end end
@@ -60,7 +64,23 @@ local function now()
     end
     return clock()
 end
+local function write_terrain()
+    if os and os.remove then pcall(os.remove,terrain_path) end
+    local t0=clock()
+    local ok,current=pcall(DCS.getCurrentMission)
+    local mission=ok and type(current)=='table' and (type(current.mission)=='table' and current.mission or current) or nil
+    local theatre=type(mission)=='table' and mission.theatre
+    if type(theatre)~='string' or theatre=='' then record('terrain: theatre not found in the mission');return end
+    local root=lfs.currentdir()
+    local f=io.open(terrain_path,'w')
+    if f then f:write('F15TER1\n'..theatre..'\n'..tostring(root)..'\n');f:close() end
+    record(string.format('terrain marker: %s, game folder %s (mission read in %.0f ms)',theatre,tostring(root),(clock()-t0)*1000))
+end
 local handler={}
+function handler.onMissionLoadBegin()
+    local ok,err=pcall(write_terrain)
+    if not ok then record('terrain hook error: '..tostring(err)) end
+end
 function handler.onSimulationStart()
     clear()
     due=now()+DELAY

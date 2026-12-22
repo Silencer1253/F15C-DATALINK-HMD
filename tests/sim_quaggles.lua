@@ -67,6 +67,7 @@ for _,dev in ipairs({{'keyboard','Keyboard'},{'joystick','Joystick'}}) do
     local profile=Data.loadDeviceProfileFromFile(file,dev[2],'./'..rel..dev[1]..'/')
     local base,ours,codes,devices,categories,held=0,0,{},{},{},{}
     local hmd,hmd_codes,hmd_cat=0,{},{}
+    local iews,iews_codes,iews_cat=0,{},{}
     for _,c in ipairs(profile and profile.keyCommands or {}) do
         if c.down==3001 then base=base+1 end
         if c.cockpit_device_id==110 then
@@ -76,6 +77,8 @@ for _,dev in ipairs({{'keyboard','Keyboard'},{'joystick','Joystick'}}) do
         elseif c.cockpit_device_id==111 then
             hmd=hmd+1;hmd_codes[c.down]=true;hmd_cat[c.category]=true
             if c.up or c.pressed then held.has_up=true end
+        elseif c.cockpit_device_id==112 then
+            iews=iews+1;iews_codes[c.down]=true;iews_cat[c.category]=true
         end
     end
     local all_hmd=true
@@ -85,8 +88,10 @@ for _,dev in ipairs({{'keyboard','Keyboard'},{'joystick','Joystick'}}) do
         and held[32419]==32409 and held[32420]==32410 and not held.has_up)
     local all=true
     for code=32400,32414 do if not codes[code] then all=false end end
+    for code=32421,32426 do if not codes[code] then all=false end end
     check(dev[1]..' keeps the base command',base==1)
-    check(dev[1]..' gets all 15 F15DL commands (32400-32414, device 110)',ours==15 and all)
+    check(dev[1]..' gets all 21 F15DL PACS commands (32400-32414, 32421-32426, device 110)',ours==21 and all)
+    check(dev[1]..' gets the 4 IEWS commands (32470-32473, device 112, category "F-15C DL IEWS")',iews==4 and iews_codes[32470] and iews_codes[32473] and iews_cat['F-15C DL IEWS']==true)
     check(dev[1]..' category "F-15C DL MPCD SIT"',categories['F-15C DL MPCD SIT']==true)
 end
 for _,l in ipairs(logs) do if l:find('Translated path',1,true) or l:find('Found merge',1,true) or l:find('Merge',1,true) then print('LOG',l) end end

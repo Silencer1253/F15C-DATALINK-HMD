@@ -4,7 +4,7 @@
 -- Sensors are read every cycle; countermeasures, payload, route, magnetic
 -- variation and the own unit record only every 0.5 s (they change slowly).
 -- Every line carries the same timestamp.
-return function(C,T,missiles)
+return function(C,T,missiles,trace)
 local lfs=require('lfs')
 local M={}
 local modes_path=lfs.writedir()..'Logs/F15DL_modes_seen.txt'
@@ -328,6 +328,16 @@ function M.resolve_primary(ctx,lookup)
     if type(object)=='table' then ctx.primary_object=object end
 end
 
+-- The locked record's fields, logged once per flight (with the course
+-- worked out from its velocity), to check the field meanings in FC3.
+local record_logged=false
+function M.log_record(t,tc)
+    if record_logged then return end
+    record_logged=true
+    local v=type(t.velocity)=='table' and t.velocity or {}
+    C.log(log and log.INFO,string.format('locked record fields: %s | velocity %s | course from velocity %.1f deg, course field %.1f deg',
+        C.fields(t),C.fields(v),tc and math.deg(tc) or -999,C.num(t.course) and math.deg(t.course) or -999))
+end
 function M.append(parts,self,now,ctx)
     local function count(t) local n=0;if type(t)=='table' then for _,v in pairs(t) do if type(v)=='table' then n=n+1 end end end;return n end
     local ok=ctx.sensor_allowed and type(ctx.scan)=='table' and type(ctx.locks)=='table'
@@ -343,11 +353,21 @@ function M.append(parts,self,now,ctx)
         valid=1;range=t.distance;source=1
         az=C.num(t.fim) and math.deg(t.fim) or -999
         local heading=C.num(self.Heading)
-        if C.num(t.course) and heading then course=C.wrap180(math.deg(t.course-heading)) end
+        -- Target course from its velocity (the record's 'course' field reads
+        -- about 90 degrees off the target's heading in FC3: 2.0 flight log),
+        -- else the world object's heading, else that field.
+        local v=t.velocity
+        local vx,vz=type(v)=='table' and C.num(v.x),type(v)=='table' and C.num(v.z)
+        local object=ctx.primary_object
+        local tc=nil
+        if vx and vz and vx*vx+vz*vz>400 then tc=C.atan2(vz,vx)
+        elseif type(object)=='table' and C.num(object.Heading) then tc=object.Heading
+        else tc=C.num(t.course) end
+        if tc and heading then course=C.wrap180(math.deg(tc-heading)) end
+        M.log_record(t,tc)
         local p=type(t.position)=='table' and t.position.p
         if type(p)=='table' and C.num(p.y) then alt=p.y end
         tx,tz=flat(p)
-        local object=ctx.primary_object
         if not tx and type(object)=='table' then tx,tz=flat(object.Position) end
         class=M.classify(ctx.own_side,type(object)=='table' and C.num(object.CoalitionID) or C.num(t.CoalitionID),ctx.own_group,type(object)=='table' and object.GroupName or nil)
         closure=C.num(t.convergence_velocity,-99999)
@@ -384,6 +404,14 @@ function M.append(parts,self,now,ctx)
         type_name=T.resolve(object or record,object,LoGetNameByType)
     end
     lines[#lines+1]=string.format('TGT1 %.3f %d %.1f %.4f %.3f %.1f %d %.1f %.1f %d\n',now,valid,range,az,course,alt,class,closure,gs,source)
+    if trace and source==1 then
+        local aspect=nil
+        if az>-900 and course>-900 then local th=C.wrap180(az+180-course);aspect=180-math.abs(th) end
+        local sight=ctx.sight
+        trace.row(now,self,ctx,{range=range,closure=closure,gs=gs,aspect=aspect,dlz=ctx.primary_dlz,
+            scale=type(sight)=='table' and type(sight.scale)=='table' and sight.scale.distance or nil,
+            shoot=(type(sight)=='table' and sight.LaunchAuthorized==true) and 1 or 0})
+    end
     lines[#lines+1]=T.encode(now,type_name)
     lines[#lines+1]=launch_zone(now,source==1 and ctx.primary_dlz or nil,ctx.sight,source==1,
         source==1 and ctx.wrapper_of and ctx.wrapper_of(t) or nil)

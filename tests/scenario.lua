@@ -5,7 +5,9 @@ local scenario=SCENARIO or arg[1] or 'tws'
 local NM,FT=1852,0.3048
 local own_heading=math.rad(45)
 local DECL=math.rad(6) -- 6 deg east declination: magnetic = true - 6
+-- F15_OWN_XZ="x,z" moves the whole picture (renders over the chart tiles at hand).
 local own={x=0,y=25000*FT,z=0}
+do local x,z=(os.getenv('F15_OWN_XZ') or ''):match('^(%-?[%d%.]+),(%-?[%d%.]+)$');if x then own.x,own.z=tonumber(x),tonumber(z) end end
 -- x north, z east. bearing/heading in degrees true.
 local function place(brg,nm,ft)
     local b=math.rad(brg)
@@ -27,7 +29,7 @@ local units={
     {402,'An-26B',1,'Cargo',350,27,18000,90,7},
 }
 local names={[6]='F-15C',[26]='E-3A',[59]='F-16C_50',[50]='MiG-29S',[3]='Su-27',[153]='Mi-8MT',[7]='An-26B',
-    [100]='AIM-120C',[101]='AIM-7M',[102]='AIM-9M'}
+    [100]='AIM-120C',[101]='AIM-7M',[102]='AIM-9M',[103]='Fuel tank 610 gal'}
 function LoGetNameByType(a,b,c,d) return names[d] end
 local objects={}
 objects[1]={Name='F-15C',CoalitionID=2,GroupName='Eagle-1',Type={level1=1,level2=1,level3=1,level4=6},Position=own,Heading=own_heading}
@@ -93,16 +95,61 @@ function LoGetWorldObjects(kind) assert(kind=='units');return objects end
 function LoGetObjectById(id) return objects[id] end
 function LoGetTargetInformation() return scan end
 function LoGetLockedTargetInformation() return locks end
+local function ecm_on() if os.getenv('F15_ECM')=='none' then return nil end return scenario=='tws' end
 function LoGetSightingSystemInfo()
     return {Manufacturer='USA',radar_on=true,optical_system_on=false,scale={distance=40*NM,azimuth=math.rad(60)},
-        ScanZone={position={azimuth=0,elevation=0},size={azimuth=math.rad(60),elevation=math.rad(10)}},TDC={x=0.12,y=0.55},LaunchAuthorized=scenario=='tws' or scenario=='twsfc3'}
+        ScanZone={position={azimuth=0,elevation=0},size={azimuth=math.rad(60),elevation=math.rad(10)},
+            -- altitude coverage only on request (it feeds the TDC convention votes of the cursor tests)
+            coverage_H=os.getenv('F15_SIGHT_COV') and {min=1200,max=14000} or nil},
+        TDC={x=0.12,y=0.55},LaunchAuthorized=scenario=='tws' or scenario=='twsfc3',PRF={current='HI',selection='ILV'},
+        -- ECM: on in the tws scenario, off elsewhere; F15_ECM=none leaves the field out
+        ECM_on=ecm_on()}
 end
+-- failure lamps: F15_ECM=fail lights the ECM failure lamp
+function LoGetMCPState() return {ECMFailure=os.getenv('F15_ECM')=='fail',RadarFailure=false} end
 function LoGetNavigationInfo() return {SystemMode={master='BVR',submode=submode}} end
-function LoGetSnares() return {chaff=60,flare=58} end
+-- F15_PAYLOAD=fc3: the loadout of the manual's MPCD figure, listed in FC3's
+-- own station order (pairs from both ends of the ME numbering: 1/2 = ME 1/11,
+-- 3/4 = 2/10, 5/6 = 3/9, 7 = 4, 8 = 8, 9 = 5, 10 = 7, 11 = 6), 64 chaff, 32 flares;
+-- F15_PAYLOAD_SEL=<index> selects another station (5: an AIM-9)
+local fc3_payload=os.getenv('F15_PAYLOAD')=='fc3'
+function LoGetSnares() if fc3_payload then return {chaff=64,flare=32} end return {chaff=60,flare=58} end
 function LoGetPayloadInfo()
     local function st(l4,count) return {CLSID='{X}',container=false,count=count,weapon={level1=4,level2=4,level3=7,level4=l4}} end
-    return {CurrentStation=3,Stations={st(102,1),st(101,1),st(100,1),st(100,1),st(100,1),st(100,1),st(101,1),st(102,1)},Cannon={shells=940}}
+    local tank={CLSID='{T}',container=false,count=1,weapon={level1=1,level2=3,level3=43,level4=103}}
+    if fc3_payload then
+        local empty={CLSID='',container=false,count=0,weapon={level1=0,level2=0,level3=0,level4=0}}
+        return {CurrentStation=tonumber(os.getenv('F15_PAYLOAD_SEL') or '') or 1,Stations={st(100,1),st(100,1),empty,empty,st(102,1),st(102,1),st(101,1),st(101,1),st(101,1),st(101,1),tank},Cannon={shells=940}}
+    end
+    -- F-15C stations 1-11: wing rails 1/3 and 9/11, wing tanks 2/10, fuselage 4/5 and 7/8, centre line 6
+    return {CurrentStation=3,Stations={st(102,1),tank,st(100,1),st(100,1),st(101,1),tank,st(101,1),st(100,1),st(100,1),tank,st(102,1)},Cannon={shells=940}}
 end
+-- RWR picture: {id, azimuth deg from the nose, power, priority, signal, type}
+local emitters={
+    {301,-5,0.80,150,'lock',{1,1,1,50}},           -- MiG-29S radar locked on
+    {303,-25,0.55,100,'scan',{1,1,1,3}},           -- Su-27 search
+    {511,-25,0.60,120,'scan',{2,16,101,27}},       -- SA-11 search, same bearing as the Su-27
+    {503,15,0.40,200,'missile_radio_guided',{2,16,101,9}}, -- SA-10 guiding a missile
+    {541,45,0.30,20,'scan',{2,16,101,101}},        -- EWR
+    {581,35,0.35,90,'scan',{3,12,11,1}},           -- ship
+}
+function LoGetTWSInfo()
+    if scenario=='sensor' or scenario=='denied' then return nil end
+    local list={}
+    for _,e in ipairs(emitters) do
+        list[#list+1]={ID=e[1],Azimuth=math.rad(e[2]),Power=e[3],Priority=e[4],SignalType=e[5],
+            Type={level1=e[6][1],level2=e[6][2],level3=e[6][3],level4=e[6][4]}}
+    end
+    return {Mode=0,Emitters=list}
+end
+function LoGetEngineInfo()
+    return {RPM={left=86.4,right=86.1},Temperature={left=724,right=719},FuelConsumption={left=0.52,right=0.51},
+        fuel_internal=4950,fuel_external=1820}
+end
+function LoGetTrueAirSpeed() return 255 end
+-- indicator text as the export API lists it (layout as DCS prints it)
+function list_indication(i) if i==0 then return '-----------------------------------------\nTOF\n98\n' end return '' end
+function LoGetVectorVelocity() return {x=240*math.cos(own_heading),y=0,z=240*math.sin(own_heading)} end
 local route_pts={{2,60,30},{3,40,55},{4,10,75},{5,330,60},{6,300,40},{7,270,25},{8,240,15}}
 function LoGetRoute()
     local list={}
