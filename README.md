@@ -63,6 +63,21 @@ DCS World 中 Flaming Cliffs F-15C 的插件：左下 PACS 屏上的仿 F-15E �
 - TSD 地图大约占 330 MB 显存，可在选项里关闭。
 - 只适用于 FC3 的 F-15C，不适用于 F-15E 或引用 F-15C 座舱的改装机。
 
+## F-15C DL 2.0.0
+
+## 致谢
+
+### F-15J 座舱
+
+本 mod 所包含的座舱由 **Misuta-T** 制作，经作者许可后整合并随本 mod 一同发布。
+
+- **原 mod：** [F-15J Cockpit Mod for FC3 F-15C](https://files.digitalcombatsimulator.com/en/files/3350714/)
+- **作者：** Misuta-T
+
+座舱部分的一切成果归原作者所有。如需在您自己的项目中使用该座舱，请联系 Misuta-T，或参阅原发布页面。
+
+衷心感谢 Misuta-T 慷慨允许本项目使用其作品！
+
 ## 从源码构建
 
 ```
