@@ -63,6 +63,19 @@ Installation, key bindings, alignment, reading the pages and troubleshooting are
 - The TSD map takes about 330 MB of video memory; it can be switched off in the options.
 - Flaming Cliffs F-15C only; not for the F-15E or other mods that reuse the F-15C cockpit.
 
+## Credits
+
+### F-15J Cockpit
+
+The cockpit included in this mod is the work of **Misuta-T**. It is integrated and redistributed here with the author's permission.
+
+- **Original mod:** [F-15J Cockpit Mod for FC3 F-15C](https://files.digitalcombatsimulator.com/en/files/3350714/)
+- **Author:** Misuta-T
+
+All credit for the cockpit belongs to the original author. If you would like to reuse the cockpit in your own project, please contact Misuta-T or refer to the original download page.
+
+Many thanks to Misuta-T for kindly allowing its use in this project!
+
 ## Building from source
 
 ```
